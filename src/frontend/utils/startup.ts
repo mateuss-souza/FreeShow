@@ -19,6 +19,7 @@ import { autoOpenLastUsedProfile, openProfileByName } from "./profile"
 import { receiveOUTPUTasOUTPUT, remoteListen, setupMainReceivers } from "./receivers"
 import { destroy, receive, send, setBeforeOutputSend } from "./request"
 import { save, unsavedUpdater } from "./save"
+import { closeDeletedOutputs } from "../components/output/closeDeletedOutputs"
 
 let initialized = false
 let startupProfile = ""
@@ -68,6 +69,8 @@ async function startupMain() {
     getStoredData()
 
     await waitUntilValueIsDefined(() => get(loaded), 50, 8000)
+    // fork: a deleted output's window is closed instead of staying frozen on the projector
+    closeDeletedOutputs()
 
     if (startupProfile) openProfileByName(startupProfile)
     else autoOpenLastUsedProfile()
