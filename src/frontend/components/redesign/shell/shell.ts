@@ -35,8 +35,8 @@ export function openClassic(page: "edit" | "settings" | "show" = "show") {
         if (show?.id) activeEdit.set({ type: "show", slide: 0, items: [], showId: show.id })
     }
     if (page === "settings") settingsTab.set("general")
-    activePage.set(page)
     classicPeek.set(true)
+    activePage.set(page)
 }
 
 export function backToNew() {

@@ -2,7 +2,7 @@
     // The new interface: header with Preparar / Ao vivo, then the mode. Drawn over the classic layout
     // (which stays mounted underneath). Tokens from DESIGN.md.
     import { onDestroy } from "svelte"
-    import { activeProject, obsData, outputs, projects } from "../../../stores"
+    import { activePage, activeProject, drawer, obsData, outputs, projects } from "../../../stores"
     import { searchPaletteOpen } from "../search/searchActions"
     import { newInterface } from "../interface"
     import LiveMode from "./LiveMode.svelte"
@@ -12,6 +12,7 @@
     import { liveSlide } from "./live"
 
     $: visible = $newInterface && !$classicPeek
+    $: if (visible && $activePage !== "show") activePage.set("show")
     $: serviceName = $projects[$activeProject || ""]?.name || ""
     $: onAir = !!liveSlide($outputs)
 
@@ -19,17 +20,36 @@
     $: screens = Object.values($outputs).filter((o) => !o.stageOutput && !(o.blendGroup && o.blendGroup.index > 0))
     $: stages = Object.values($outputs).filter((o) => o.stageOutput)
 
+    // the classic library (drawer: songs, media, audio, overlays, Bible…) stays visible under the shell,
+    // so the shell ends where the drawer starts
+    let shellEl: HTMLElement
+    let bottomGap = 0
+    function measure() {
+        const main = shellEl?.parentElement
+        const drawerEl = document.querySelector("section.drawer") as HTMLElement | null
+        if (!main) return
+        const mainBottom = main.getBoundingClientRect().bottom
+        const gap = drawerEl ? Math.max(0, mainBottom - drawerEl.getBoundingClientRect().top) : 0
+        if (gap !== bottomGap) bottomGap = gap
+    }
+
     let now = Date.now()
-    const timer = setInterval(() => (now = Date.now()), 1000)
+    const timer = setInterval(() => {
+        now = Date.now()
+        measure()
+    }, 1000)
     onDestroy(() => clearInterval(timer))
+    $: if ($drawer) setTimeout(measure, 50)
 
     // the classic editor/settings return here with the floating button; leaving the new interface
     // in Settings turns it off, so the peek ends too
     $: if (!$newInterface && $classicPeek) classicPeek.set(false)
 </script>
 
+<svelte:window on:resize={measure} />
+
 {#if visible}
-    <div class="shell" role="application" aria-label="FreeShow">
+    <div class="shell" role="application" aria-label="FreeShow" bind:this={shellEl} style="bottom: {bottomGap}px;">
         <header>
             <div class="brand">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8" /></svg>
@@ -68,9 +88,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
                 {t("search")} <kbd>Ctrl F</kbd>
             </button>
-            <button class="btn icon" aria-label={t("classic")} title={t("classic")} on:click={() => openClassic("show")}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M9 9v11" /></svg>
-            </button>
+            <button class="btn" title={t("classic")} on:click={() => openClassic("show")}>{t("classic_short")}</button>
             <button class="btn icon" aria-label={t("settings")} title={t("settings")} on:click={() => openClassic("settings")}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
             </button>

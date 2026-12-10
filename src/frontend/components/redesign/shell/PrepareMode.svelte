@@ -2,7 +2,8 @@
     // Preparar: pick or make a service, put it in order, look at each song before Sunday.
     import { _show } from "../../helpers/shows"
     import { loadShows } from "../../helpers/setShow"
-    import { activeProject, activeShow, outputs, projects, shows, showsCache, stageShows } from "../../../stores"
+    import { activeProject, activeShow, outputs, projects, shows, showsCache, stageShows, styles } from "../../../stores"
+    import { applyReadableTheme, isReadableApplied, removeReadableTheme } from "../themes/readableTheme"
     import { projectorSetupOutput } from "../projectors/projectorSetup"
     import Rundown from "./Rundown.svelte"
     import ServiceTree from "./ServiceTree.svelte"
@@ -36,6 +37,13 @@
         selected = i
         const it = items[i]
         if (it && (it.type || "show") === "show") activeShow.set({ id: it.id, type: "show", index: i, project: projectId } as any)
+    }
+
+    // LYRICS LOOK ("duas linhas com faixa")
+    $: readable = $styles && $outputs && isReadableApplied()
+    function toggleReadable() {
+        if (readable) removeReadableTheme()
+        else applyReadableTheme()
     }
 
     // SCREENS
@@ -106,6 +114,11 @@
                 </div>
             {/each}
             <button class="btn" on:click={() => projectorSetupOutput.set(screenOutputs[0]?.[0] || "_")}>{t("setup_projectors")}</button>
+        </section>
+        <section class="card">
+            <h3>{t("lyrics_look")}</h3>
+            <p class="muted">{t("lyrics_look_text")}</p>
+            <button class="btn" class:primary={!readable} aria-pressed={readable} on:click={toggleReadable}>{readable ? t("lyrics_look_off") : t("lyrics_look_on")}</button>
         </section>
         <section class="card">
             <h3>{t("when_ready")}</h3>

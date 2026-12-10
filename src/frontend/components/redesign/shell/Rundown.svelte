@@ -3,6 +3,8 @@
     import { createEventDispatcher } from "svelte"
     import { projects, shows, showsCache } from "../../../stores"
     import { searchPaletteOpen } from "../search/searchActions"
+    import DropArea from "../../system/DropArea.svelte"
+    import SelectElem from "../../system/SelectElem.svelte"
     import { KIND_BADGE, kindOf } from "./rundownModel"
     import { moveItem, removeItem, setMode, t } from "./shell"
 
@@ -46,38 +48,54 @@
             <button class="btn" on:click={() => setMode("prepare")}>{t("prepare")}</button>
         {/if}
     {:else if !items.length}
-        <p class="empty">{t("empty_service")}</p>
+        <div class="emptyDrop">
+            <DropArea id="project">
+                <p class="empty">{t("empty_service")}<br />{t("drag_hint")}</p>
+            </DropArea>
+        </div>
         {#if editable}
             <button class="btn" on:click={() => searchPaletteOpen.set(true)}>{t("add_songs")}</button>
         {/if}
     {:else}
-        <ol>
-            {#each items as item, i (i + item.id)}
-                {@const kind = kindOf(item, $showsCache[item.id])}
-                <li class="row" class:selected={selected === i} class:live={live === i} class:next={next === i} class:section={kind === "section"}>
-                    <button class="main" aria-current={selected === i ? "true" : undefined} on:click={() => dispatch("select", i)}>
-                        <span class="badge" aria-hidden="true">{KIND_BADGE[kind]}</span>
-                        <span class="text">
-                            <span class="title">{title(item)}</span>
-                            <span class="meta">{meta(item, kind)}</span>
-                        </span>
-                        {#if live === i}<span class="state liveText">{t("live")}</span>{:else if next === i}<span class="state nextText">{t("next")}</span>{/if}
-                    </button>
-                    {#if editable}
-                        <span class="tools">
-                            <button class="iconBtn" aria-label={t("move_up")} disabled={i === 0} on:click={() => moveItem(projectId, i, i - 1)}>↑</button>
-                            <button class="iconBtn" aria-label={t("move_down")} disabled={i === items.length - 1} on:click={() => moveItem(projectId, i, i + 1)}>↓</button>
-                            <button class="iconBtn" aria-label={t("remove")} on:click={() => removeItem(projectId, i)}>×</button>
-                        </span>
-                    {/if}
-                </li>
-            {/each}
-        </ol>
+        <!-- FreeShow's own drop area and drag elements: drag songs, media, audio or Bible from the library
+             below, or drag rows to reorder; right-click gives FreeShow's menu (remove, rename…) -->
+        <div class="dropZone">
+            <DropArea id="project" selectChildren>
+                <ol>
+                    {#each items as item, i (i + item.id)}
+                        {@const kind = kindOf(item, $showsCache[item.id])}
+                        <li class="row" class:selected={selected === i} class:live={live === i} class:next={next === i} class:section={kind === "section"}>
+                            <SelectElem id="show" data={{ ...item, name: title(item), index: i }} draggable trigger="column" borders="edges">
+                                <div class="rowInner">
+                                    <button class="main context {kind === 'section' ? '#project_section' : '#project_show'}" aria-current={selected === i ? "true" : undefined} on:click={() => dispatch("select", i)}>
+                                        <span class="badge" aria-hidden="true">{KIND_BADGE[kind]}</span>
+                                        <span class="text">
+                                            <span class="title">{title(item)}</span>
+                                            <span class="meta">{meta(item, kind)}</span>
+                                        </span>
+                                        {#if live === i}<span class="state liveText">{t("live")}</span>{:else if next === i}<span class="state nextText">{t("next")}</span>{/if}
+                                    </button>
+                                    {#if editable}
+                                        <span class="tools">
+                                            <button class="iconBtn" aria-label={t("move_up")} disabled={i === 0} on:click={() => moveItem(projectId, i, i - 1)}>↑</button>
+                                            <button class="iconBtn" aria-label={t("move_down")} disabled={i === items.length - 1} on:click={() => moveItem(projectId, i, i + 1)}>↓</button>
+                                            <button class="iconBtn" aria-label={t("remove")} on:click={() => removeItem(projectId, i)}>×</button>
+                                        </span>
+                                    {/if}
+                                </div>
+                            </SelectElem>
+                        </li>
+                    {/each}
+                </ol>
+            </DropArea>
+        </div>
+        <p class="dragHint">{t("drag_hint")}</p>
     {/if}
 </section>
 
 <style>
     .rundown {
+        flex: 1;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -98,17 +116,34 @@
         list-style: none;
         margin: 0;
         padding: 0;
+        overflow-y: auto;
+    }
+    .dropZone,
+    .emptyDrop {
+        flex: 1;
+        min-height: 120px;
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        overflow-y: auto;
+    }
+    .dropZone :global(.droparea),
+    .emptyDrop :global(.droparea) {
+        height: 100%;
+    }
+    .dragHint {
+        font-size: 12px;
+        color: var(--text-3);
+        padding: 0 4px;
     }
     /* row radius 12 = badge radius 4 + padding 8 */
     .row {
-        display: flex;
-        align-items: center;
         border-radius: 12px;
         border: 1px solid transparent;
+        margin-bottom: 4px;
+    }
+    .rowInner {
+        display: flex;
+        align-items: center;
+        width: 100%;
     }
     .row.selected {
         background: var(--surface-2);

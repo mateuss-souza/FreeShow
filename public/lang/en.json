@@ -2083,7 +2083,7 @@
         "shell_arrangement": "Song parts",
         "shell_back_to_new": "Back to the new interface",
         "shell_back_to_prepare": "Prepare",
-        "shell_classic": "Open the classic interface",
+        "shell_classic": "Open the classic FreeShow screens (editor, all tools). The yellow button at the bottom brings you back.",
         "shell_clear_all": "Clear all screens",
         "shell_clear_background": "Clear background",
         "shell_clear_overlays": "Clear overlays",
@@ -2154,7 +2154,14 @@
         "shell_tab_service": "Service",
         "shell_tab_screen": "Screen",
         "shell_close": "Close",
-        "shell_open_in_prepare": "Open a service in Prepare first."
+        "shell_open_in_prepare": "Open a service in Prepare first.",
+        "shell_classic_short": "Classic",
+        "shell_drag_hint": "Drag songs, media or Bible here from the library below. Right-click an item for more.",
+        "shell_lyrics_look": "Lyrics look",
+        "shell_lyrics_look_text": "Two lines per slide, white on a black bar near the bottom, easy to read from anywhere.",
+        "shell_lyrics_look_on": "Use two lines with a bar",
+        "shell_lyrics_look_off": "Back to whole slides",
+        "theme_two_lines": "Two lines with bar"
     },
     "section_backgrounds": {
         "tab": "Backgrounds",

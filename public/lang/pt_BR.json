@@ -2048,7 +2048,7 @@
         "shell_arrangement": "Partes da música",
         "shell_back_to_new": "Voltar à interface nova",
         "shell_back_to_prepare": "Preparar",
-        "shell_classic": "Abrir a interface clássica",
+        "shell_classic": "Abrir as telas clássicas do FreeShow (editor, todas as ferramentas). O botão amarelo embaixo traz de volta.",
         "shell_clear_all": "Apagar todas as telas",
         "shell_clear_background": "Limpar fundo",
         "shell_clear_overlays": "Limpar sobreposições",
@@ -2119,7 +2119,14 @@
         "shell_tab_service": "Culto",
         "shell_tab_screen": "Tela",
         "shell_close": "Fechar",
-        "shell_open_in_prepare": "Abra um culto no Preparar primeiro."
+        "shell_open_in_prepare": "Abra um culto no Preparar primeiro.",
+        "shell_classic_short": "Clássica",
+        "shell_drag_hint": "Arraste músicas, mídia ou Bíblia da biblioteca aqui embaixo. Botão direito num item para mais opções.",
+        "shell_lyrics_look": "Visual das letras",
+        "shell_lyrics_look_text": "Duas linhas por slide, em branco sobre uma faixa preta perto do chão, fácil de ler de qualquer lugar.",
+        "shell_lyrics_look_on": "Usar duas linhas com faixa",
+        "shell_lyrics_look_off": "Voltar ao slide inteiro",
+        "theme_two_lines": "Duas linhas com faixa"
     },
     "section_backgrounds": {
         "tab": "Fundos",
