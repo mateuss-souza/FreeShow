@@ -10,6 +10,9 @@
     import { getExtension, getFileName, getMediaStyle, getMediaType, isMediaExtension, loadThumbnail, removeExtension } from "../../helpers/media"
     import { addProjectItem } from "../../../converters/project"
     import SelectElem from "../../system/SelectElem.svelte"
+    import Canva from "../../drawer/media/Canva.svelte"
+    import { addCanvaPresentationAsShow } from "../../../converters/canvaPresentation"
+    import { activeCanvaPresentation } from "../../../stores"
     import { t } from "../shell/shell"
     import { translateText } from "../../../utils/language"
 
@@ -31,6 +34,18 @@
     }
 
     let folderId = ""
+    // Canva (media only): FreeShow's own Canva browser; a presentation becomes slides in the service
+    let canvaOpen = false
+    let converting = false
+    async function canvaToService() {
+        if (!$activeCanvaPresentation || converting) return
+        converting = true
+        try {
+            await addCanvaPresentationAsShow($activeCanvaPresentation)
+        } finally {
+            converting = false
+        }
+    }
     $: if ((!folderId || !folders.find((f) => f.id === folderId)) && folders.length) folderId = folders[0].id
     $: folder = folders.find((f) => f.id === folderId)
 
@@ -115,13 +130,24 @@
     <div class="body">
         <div class="folders">
             {#each folders as f (f.id)}
-                <button class="folder" class:on={f.id === folderId} on:click={() => (folderId = f.id)}>
+                <button class="folder" class:on={f.id === folderId && !canvaOpen} on:click={() => ((folderId = f.id), (canvaOpen = false))}>
                     <span class="ellipsis">{f.name}</span>
                     {#if counts[f.id] !== undefined}<span class="faint num">{counts[f.id]}</span>{/if}
                 </button>
             {/each}
+            {#if kind === "media"}
+                <span class="sep" aria-hidden="true"></span>
+                <button class="folder" class:on={canvaOpen} on:click={() => (canvaOpen = true)}>
+                    <span class="ellipsis">Canva</span>
+                </button>
+            {/if}
         </div>
 
+        {#if canvaOpen}
+            <div class="filesCol canvaBox">
+                <Canva searchValue={query} />
+            </div>
+        {:else}
         <div class="filesCol">
         {#if subPath || subfolders.length}
             <div class="crumbs">
@@ -170,7 +196,24 @@
         {/if}
         </div>
 
-        {#if kind === "media"}
+        {/if}
+
+        {#if kind === "media" && canvaOpen}
+            <section class="preview" aria-label={t("preview")}>
+                {#if $activeCanvaPresentation}
+                    {#if $activeCanvaPresentation.thumbnail}
+                        <div class="bigThumb"><img src={$activeCanvaPresentation.thumbnail} alt="" draggable="false" /></div>
+                    {/if}
+                    <h3 class="ellipsis">{$activeCanvaPresentation.presentationName}</h3>
+                    {#if $activeCanvaPresentation.slideCount}<p class="faint">{$activeCanvaPresentation.slideCount} {t("slides_many")}</p>{/if}
+                    <div class="actions">
+                        <button class="btn primary" disabled={!$activeProject || converting} title={$activeProject ? "" : t("open_in_prepare")} on:click={canvaToService}>{converting ? t("canva_converting") : t("add_to_service")}</button>
+                    </div>
+                {:else}
+                    <p class="empty">{t("canva_pick")}</p>
+                {/if}
+            </section>
+        {:else if kind === "media"}
             <section class="preview" aria-label={t("preview")}>
                 {#if selectedFile}
                     <div class="bigThumb">{#if thumbs[selectedFile.path]}<img src={thumbs[selectedFile.path]} alt="" draggable="false" />{/if}</div>
@@ -203,6 +246,18 @@
         display: flex;
         gap: 16px;
         padding: 0 16px 16px;
+    }
+    .sep {
+        height: 1px;
+        background: var(--line);
+        margin: 6px 4px;
+        flex: none;
+    }
+    /* FreeShow's Canva browser keeps its own look inside the library */
+    .canvaBox {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 12px;
     }
     .folders {
         width: 220px;
