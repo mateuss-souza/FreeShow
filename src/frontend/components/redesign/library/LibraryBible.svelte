@@ -5,7 +5,7 @@
     import { activeProject, activeScripture, drawerTabsData, scriptures, scriptureSettings } from "../../../stores"
     import { createScriptureShow, loadJsonBible, playScripture, resolveScriptureReference } from "../../drawer/bible/scripture"
     import { t } from "../shell/shell"
-    import { parseChapterVerses, toggleVerse, verseRanges } from "./library"
+    import { parseChapterVerses, ptBookNumber, toggleVerse, verseRanges } from "./library"
 
     export let query = ""
 
@@ -46,6 +46,7 @@
     let chapterList: number[] = []
     let chapter: ChapterT | null = null
     let loadToken = 0
+    let selectAllOnLoad = false
     $: if (bible) loadSelection(bible, bookNumber, chapterNumber)
     async function loadSelection(b: any, bookN: number, chapterN: number) {
         const token = ++loadToken
@@ -60,6 +61,11 @@
             chapterList = chapters.map((c) => Number(c.number))
             chapter = { number: wanted, verses: (chapterObj?.data?.verses || []).map((v: any) => ({ number: Number(v.number), text: v.text })) }
             testament = book.number <= 39 ? "ot" : "nt"
+            if (selectAllOnLoad) {
+                selectAllOnLoad = false
+                verses = (chapter.verses || []).map((v) => v.number)
+                lastVerse = verses[verses.length - 1] ?? null
+            }
         } catch (err) {
             console.error("Library Bible:", err)
             if (token === loadToken) chapter = { number: chapterN, verses: [] }
@@ -92,27 +98,45 @@
     }
     async function jumpTo(text: string) {
         if (!text.trim() || !bibleId || !bible) return
-        const found = await resolveScriptureReference(text, bibleId)
-        if (!found || text !== query) return
-        // the engine may return a book number, index or id: let the Bible resolve it
-        let n = Number(found.book)
-        try {
-            const bookObj = await bible.getBook(found.book)
-            n = Number(bookObj?.number) || n
-        } catch {}
-        if (!(n > 0)) return
-        // read chapter and verses from the text ourselves: online Bibles have no chapters loaded yet,
-        // so the engine finds the book but falls back to chapter 1 with every verse
         const typed = parseChapterVerses(text)
-        const picked = typed ? typed.verses : (found.verses || []).map(Number).filter(Boolean)
+        // Portuguese names first ("Salmos 91", "Jo 3:16"), whatever language the Bible is in
+        let n = ptBookNumber(text)
+        let found: any = null
+        if (!n) {
+            found = await resolveScriptureReference(text, bibleId)
+            if (!found) return
+            // the engine may return a book number, index or id: let the Bible resolve it
+            n = Number(found.book)
+            try {
+                const bookObj = await bible.getBook(found.book)
+                n = Number(bookObj?.number) || n
+            } catch {}
+        }
+        if (text !== query || !(n > 0)) return
+        // chapter and verses come from the text: online Bibles have no chapters loaded yet, so the
+        // engine would fall back to chapter 1. A chapter without verses ("Salmos 91") takes all of them.
+        const picked = typed?.verses.length ? typed.verses : []
         bookNumber = n
-        chapterNumber = typed?.chapter || Number(found.chapter) || 1
+        chapterNumber = typed?.chapter || Number(found?.chapter) || 1
         verses = picked
         lastVerse = picked[picked.length - 1] ?? null
+        selectAllOnLoad = !picked.length
+        // same chapter already loaded: nothing reloads, so take its verses now
+        if (selectAllOnLoad && book?.number === n && chapter?.number === chapterNumber) {
+            selectAllOnLoad = false
+            verses = (chapter.verses || []).map((v) => v.number)
+            lastVerse = verses[verses.length - 1] ?? null
+        }
     }
 
     const plain = (text: string) => (text || "").replace(/<[^>]+>/g, "").replace(/[*_]/g, "")
     $: chosen = (chapter?.verses || []).filter((v) => verses.includes(v.number))
+    // the slides the service will get: verses grouped by "verses per slide"
+    $: slides = chosen.reduce((all, v, i) => {
+        if (i % perSlide === 0) all.push([])
+        all[all.length - 1].push(v)
+        return all
+    }, [] as VerseT[][])
     $: reference = book && chapter && verses.length ? `${book.name} ${chapter.number}:${verseRanges(verses)}` : ""
 
     // the engine reads the selection from these stores
@@ -175,9 +199,15 @@
                     {#each bibleList as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
                 </select>
             </div>
-            <p class="text">
-                {#each chosen as v (v.number)}<b>{v.number}</b> {plain(v.text)} {/each}
-            </p>
+            <div class="slides" aria-label={t("slides")}>
+                {#each slides as group, i (i)}
+                    <div class="slide">
+                        <span class="slideRef">{book?.name} {chapter?.number}:{verseRanges(group.map((v) => v.number))}</span>
+                        <p>{#each group as v (v.number)}{#if group.length > 1}<b>{v.number}</b> {/if}{plain(v.text)} {/each}</p>
+                    </div>
+                {/each}
+            </div>
+            {#if slides.length}<span class="faint count">{slides.length} {slides.length === 1 ? t("slide_one") : t("slides_many")}</span>{/if}
             <div class="perSlide">
                 <span>{t("verses_per_slide")}</span>
                 <div class="segmented small" role="radiogroup" aria-label={t("verses_per_slide")}>
@@ -312,21 +342,43 @@
         padding: 0 12px;
         max-width: 160px;
     }
-    .text {
+    .slides {
         flex: 1 0 auto;
-        min-height: 4.8em;
-        max-height: 40vh;
+        min-height: 96px;
+        max-height: 50vh;
         overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    /* each card is a small dark "screen", like the slide the service will get */
+    .slide {
+        background: #000;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .slideRef {
+        font-size: 11px;
+        color: var(--accent);
+        font-weight: 600;
+    }
+    .slide p {
         margin: 0;
-        font-size: 14px;
-        line-height: 1.6;
-        color: var(--text-2);
+        font-size: 13px;
+        line-height: 1.5;
+        color: #fff;
         white-space: normal;
     }
-    .text b {
-        color: var(--text);
+    .slide b {
+        font-size: 11px;
+        color: var(--text-2);
+    }
+    .count {
         font-size: 12px;
-        margin-right: 2px;
     }
     .perSlide {
         display: flex;

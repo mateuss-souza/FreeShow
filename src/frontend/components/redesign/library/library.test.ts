@@ -37,3 +37,22 @@ describe("parseChapterVerses", () => {
         expect(parseChapterVerses("John")).toBeNull()
     })
 })
+
+import { ptBookNumber } from "./library"
+describe("ptBookNumber", () => {
+    it("knows Portuguese names and abbreviations", () => {
+        expect(ptBookNumber("Salmos 91")).toBe(19)
+        expect(ptBookNumber("Sl 23 1-6")).toBe(19)
+        expect(ptBookNumber("salmo 23")).toBe(19)
+        expect(ptBookNumber("João 3:16")).toBe(43)
+        expect(ptBookNumber("Jo 3:16")).toBe(43)
+        expect(ptBookNumber("Jó 1")).toBe(18)
+        expect(ptBookNumber("1 Co 13:4")).toBe(46)
+        expect(ptBookNumber("1Jo 4:8")).toBe(62)
+        expect(ptBookNumber("Gn 1")).toBe(1)
+        expect(ptBookNumber("Apocalipse 21")).toBe(66)
+        expect(ptBookNumber("Fil 4:13")).toBe(50)
+        expect(ptBookNumber("Psalms 91")).toBe(0)
+        expect(ptBookNumber("")).toBe(0)
+    })
+})

@@ -2179,7 +2179,12 @@
         "shell_search_songs_hint": "Título, trecho da letra ou artista",
         "shell_search_bible_hint": "Ex.: Sl 23 1-6, João 3:16",
         "shell_search_media_hint": "Buscar pelo nome",
-        "shell_back": "Voltar"
+        "shell_back": "Voltar",
+        "shell_slide_one": "slide",
+        "shell_slides_many": "slides",
+        "shell_new_song": "Nova música",
+        "shell_import": "Importar",
+        "shell_import_hint": "Importar músicas do ProPresenter, EasyWorship, OpenLP, texto e outros"
     },
     "section_backgrounds": {
         "tab": "Fundos",

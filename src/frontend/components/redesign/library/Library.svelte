@@ -1,5 +1,6 @@
 <script lang="ts">
     // The library drawer of the new interface: opens upward, resizable, one search for the open tab.
+    import { activePopup } from "../../../stores"
     import { t } from "../shell/shell"
     import LibraryBible from "./LibraryBible.svelte"
     import LibraryFiles from "./LibraryFiles.svelte"
@@ -55,6 +56,10 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
                 <input aria-label={t("search_library")} placeholder={t(placeholder[$libraryTab])} bind:value={query} />
             </label>
+            {#if $libraryTab === "songs"}
+                <button class="headBtn primary" on:click={() => activePopup.set("show")}>+ {t("new_song")}</button>
+                <button class="headBtn" title={t("import_hint")} on:click={() => activePopup.set("import")}>{t("import")}</button>
+            {/if}
             <span class="spacer"></span>
             <span class="hint">{t("library_hint")}</span>
             <button class="close" aria-label={t("close_library")} title={t("close_library")} on:click={() => libraryOpen.set(false)}>×</button>
@@ -172,6 +177,31 @@
     }
     .spacer {
         flex: 1;
+    }
+    .headBtn {
+        min-height: 40px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid var(--line-strong);
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .headBtn:hover {
+        background: var(--surface-2);
+    }
+    .headBtn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #241703;
+        font-weight: 600;
+    }
+    .headBtn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
     }
     .hint {
         font-size: 12px;

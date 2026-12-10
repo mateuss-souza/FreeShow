@@ -84,3 +84,49 @@ export function parseChapterVerses(text: string): { chapter: number; verses: num
     if (c) return { chapter: Number(c[1]), verses: [] }
     return null
 }
+
+// Portuguese book names and the usual Brazilian abbreviations, in Bible order (1 = Gênesis … 66 = Apocalipse).
+// Lets "Salmos 91", "Sl 91", "1 Co 13" or "João 3:16" work on any Bible, whatever its book names.
+const PT_BOOKS: [string, string[]][] = [
+    ["Gênesis", ["gn", "gen"]], ["Êxodo", ["êx", "ex"]], ["Levítico", ["lv", "lev"]], ["Números", ["nm", "num"]], ["Deuteronômio", ["dt", "deut"]],
+    ["Josué", ["js", "jos"]], ["Juízes", ["jz", "juiz"]], ["Rute", ["rt"]], ["1 Samuel", ["1sm", "1sam"]], ["2 Samuel", ["2sm", "2sam"]],
+    ["1 Reis", ["1rs"]], ["2 Reis", ["2rs"]], ["1 Crônicas", ["1cr", "1cron"]], ["2 Crônicas", ["2cr", "2cron"]], ["Esdras", ["ed", "esd"]],
+    ["Neemias", ["ne", "nee"]], ["Ester", ["et", "est"]], ["Jó", ["jó"]], ["Salmos", ["sl", "sal", "salmo"]], ["Provérbios", ["pv", "prov"]],
+    ["Eclesiastes", ["ec", "ecl"]], ["Cânticos", ["ct", "cant", "cantares", "cântico dos cânticos"]], ["Isaías", ["is", "isa"]], ["Jeremias", ["jr", "jer"]], ["Lamentações", ["lm", "lam"]],
+    ["Ezequiel", ["ez", "eze"]], ["Daniel", ["dn", "dan"]], ["Oseias", ["os", "oséias"]], ["Joel", ["jl"]], ["Amós", ["am"]],
+    ["Obadias", ["ob", "obd"]], ["Jonas", ["jn"]], ["Miqueias", ["mq", "miquéias"]], ["Naum", ["na"]], ["Habacuque", ["hc", "hab"]],
+    ["Sofonias", ["sf", "sof"]], ["Ageu", ["ag"]], ["Zacarias", ["zc", "zac"]], ["Malaquias", ["ml", "mal"]], ["Mateus", ["mt"]],
+    ["Marcos", ["mc"]], ["Lucas", ["lc"]], ["João", ["jo", "joao"]], ["Atos", ["at"]], ["Romanos", ["rm", "rom"]],
+    ["1 Coríntios", ["1co", "1cor"]], ["2 Coríntios", ["2co", "2cor"]], ["Gálatas", ["gl", "gal"]], ["Efésios", ["ef"]], ["Filipenses", ["fp", "fil"]],
+    ["Colossenses", ["cl", "col"]], ["1 Tessalonicenses", ["1ts"]], ["2 Tessalonicenses", ["2ts"]], ["1 Timóteo", ["1tm"]], ["2 Timóteo", ["2tm"]],
+    ["Tito", ["tt"]], ["Filemom", ["fm", "flm"]], ["Hebreus", ["hb", "heb"]], ["Tiago", ["tg"]], ["1 Pedro", ["1pe", "1pd"]],
+    ["2 Pedro", ["2pe", "2pd"]], ["1 João", ["1jo"]], ["2 João", ["2jo"]], ["3 João", ["3jo"]], ["Judas", ["jd"]],
+    ["Apocalipse", ["ap", "apoc"]]
+]
+const squash = (s: string) => s.toLowerCase().replace(/\./g, "").replace(/\s+/g, "")
+const unaccent = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "")
+
+/** the book number for a Portuguese name or abbreviation at the start of a reference, or 0 */
+export function ptBookNumber(text: string): number {
+    const m = text.trim().match(/^((?:[123]\s*)?[^\d\s:.,][^\d:,]*?)\s*(?:\d|$)/)
+    if (!m) return 0
+    const typed = squash(m[1])
+    if (!typed) return 0
+    // exact abbreviation or name, with accents (so "jó" is Jó and "jo" is João)
+    for (let i = 0; i < PT_BOOKS.length; i++) {
+        const [name, abbr] = PT_BOOKS[i]
+        if (squash(name) === typed || abbr.some((a) => squash(a) === typed)) return i + 1
+    }
+    // same without accents
+    const plain = unaccent(typed)
+    for (let i = 0; i < PT_BOOKS.length; i++) {
+        const [name, abbr] = PT_BOOKS[i]
+        if (unaccent(squash(name)) === plain || abbr.some((a) => unaccent(squash(a)) === plain)) return i + 1
+    }
+    // a unique start of a full name ("sal" is ambiguous with nothing, "jo" is handled above)
+    if (plain.length >= 3) {
+        const hits = PT_BOOKS.map(([name], i) => [unaccent(squash(name)), i + 1] as [string, number]).filter(([n]) => n.startsWith(plain))
+        if (hits.length === 1) return hits[0][1]
+    }
+    return 0
+}
