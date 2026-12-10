@@ -4,7 +4,7 @@ This is Mateus's fork of [FreeShow](https://github.com/ChurchApps/FreeShow) (GPL
 ProPresenter at his church. The church PC runs Windows with three projectors blended into one wide screen.
 
 - Fork: `mateuss-souza/FreeShow`, working branch `feature/edge-blend-group` (all fork work lives here).
-- Upstream: `ChurchApps/FreeShow` (remote `upstream`). Keep fork changes in separate files where possible, so weekly merges stay easy.
+- Upstream: `ChurchApps/FreeShow`. Since 2026-12-10 the fork no longer follows upstream (the user decided): no more merges, the redesign may change any file. Upstream fixes can still be copied by hand when useful.
 - The user speaks Portuguese (pt-BR) with church volunteers in mind; UI strings go in both `public/lang/en.json` and `public/lang/pt_BR.json`.
 - He wants disagreement stated openly when an idea is weak, not validation.
 
@@ -48,7 +48,7 @@ Manual window drag (`Main.WINDOW_DRAG`, `src/frontend/components/main/MenuBar.sv
 
 ### Redesign (ProPresenter-style), behind "Interface: Classic / New"
 Mockups: Claude design canvas "FreeShow redesign" (Live mode, Search, Prepare mode with a services and events tree).
-- Rules: new components only, in `src/frontend/components/redesign/`; upstream files get small hooks (a mount, an import, a store). Setting `special.interface` ("new" or unset = Classic, default) in Settings › General; `newInterface` store in `redesign/interface.ts`. FreeShow theme variables, not the mockup hex colors.
+- Rules: the fork no longer follows upstream, so the redesign may replace upstream screens. Keep the "Interface: Classic / New" setting until the new screens have run real services. Setting `special.interface` ("new" or unset = Classic, default) in Settings › General; `newInterface` store in `redesign/interface.ts`. FreeShow theme variables, not the mockup hex colors.
 - Order: 1) Search (done), 2) services and events tree in Prepare, 3) Live mode (riskiest: it runs the service), 4) Prepare assistant on upstream's `src/frontend/ai/`. The mockup's "Following audio" strip is the playback recording (`playbackSync.ts`), to be renamed "Following playback".
 - Search: `redesign/search/` — `SearchPalette.svelte` (Ctrl+F in New, except find/replace while editing; magnifying glass `SearchButton.svelte` in `Top.svelte`), `searchModel.ts` (pure, tested in `searchModel.test.ts`: titles, lyrics phrase from `textCache`, artists/bands from credits), `searchActions.ts` (add to the open project, show now via `startShow`, open at the slide holding the lyrics).
 - Credits index: the main process caches artist, author, composer and key of every show in the `CACHE` store as `meta` (`src/types/ShowMetaCache.ts`, hooks in `src/electron/utils/files.ts` loadShows/loadShowsAsync, read once per show); frontend store `redesign/search/metaStore.ts`, saved with the cache in `utils/save.ts`, updated on show save in `helpers/setShow.ts`.
@@ -60,13 +60,20 @@ Mockups: Claude design canvas "FreeShow redesign" (Live mode, Search, Prepare mo
 - Full build: `npm run build`. Listen test pages only: `npm run build:servers:prod`.
 - CI: `.github/workflows/edge-blend-windows.yml` runs on every push to `feature/edge-blend-group`: a `release` job creates the pre-release `vX.Y.Z-blend.<run>` first (avoids duplicate releases from parallel uploads), then `windows` (unsigned NSIS `.exe`, publishes `blend.yml` for auto-update) and `mac` (ad-hoc signed `.dmg`, `config/building/electron-builder.mac-dev.yaml`, no notarization, no in-app updates) build in parallel. The Mac job uses `macos-15-intel` because Apple Silicon runners repeatedly had no capacity.
 - Every push makes a release that the church PC will be offered. Put `[skip ci]` in commits that don't change the app (docs, this file).
-- Weekly upstream merge: `.github/workflows/sync-upstream.yml` (needs the fork's default branch set to `feature/edge-blend-group`; not done yet).
 - Ask before pushing: a push publishes a release to the church.
+
+## Design canvas
+Claude design canvas "FreeShow redesign": Live mode, Search, Prepare (services and events tree), Projetores e mesclagem (guided blend setup in 5 steps: find projectors, order on the wall, seams with big −/+ and a seam brightness slider, corners, brightness; tips for what to look at on the wall). The readiness counter (6/8) in Prepare was not understood by the user: leave it out unless asked.
+
+## Agreed next work (2026-12-10)
+1. Stage screen template: next slide, pastor's notes, timer.
+2. Claude connector (MCP) so Claude can build a service and run the screens, every change undoable; replaces the planned in-app assistant.
+3. Backgrounds that change through a song (per section, the big one saved for the last chorus).
+Not doing: following a multitrack/MIDI (the band plays live without tracks); sermon slides as lower thirds for the stream (no streaming yet; planned later with OBS on the same PC).
 
 ## Pending
 
 - On-site tests: blend with the three projectors (grid, white, gray, black), Listen latency and sound quality on several phones, playback recording on the Mac and at church.
 - 5 ESLint errors in the Listen files (the ESLint tsconfig doesn't include them).
-- Fork default branch for the weekly sync.
 - Redesign steps 2–4 (see above). FreeShow already has projects, project folders and project templates; step 2 surfaces them.
 - Blend: used area per projector reproduces the church's ProPresenter setup (3 × 1920 displays, 1779 used, 200 px linear blends = 4937 × 1080); not yet confirmed on the wall. Listen: a rhythmic beep on phones with "Áudio do computador"; suspected another Windows output (headphones) or a program beeping; waiting for the Volume Mixer photo.
