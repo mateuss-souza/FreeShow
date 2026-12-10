@@ -1372,7 +1372,10 @@
         "auto_stretch": "Esticar conteúdo automaticamente",
         "labels": "Mostrar etiquetas",
         "label_color": "Cor da etiqueta",
-        "create_stage_output": "Criar saída de palco"
+        "create_stage_output": "Criar saída de palco",
+        "template_name": "Palco do pastor",
+        "template_button": "Palco do pastor",
+        "template_tip": "Nova tela de palco com slide atual, próximo slide, timer, relógio e anotações"
     },
     "settings": {
         "general": "Geral",

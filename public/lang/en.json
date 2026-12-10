@@ -1396,7 +1396,10 @@
         "auto_stretch": "Auto stretch content",
         "labels": "Show labels",
         "label_color": "Label color",
-        "create_stage_output": "Create stage output"
+        "create_stage_output": "Create stage output",
+        "template_name": "Pastor stage",
+        "template_button": "Pastor stage",
+        "template_tip": "New stage screen with current slide, next slide, timer, clock and notes"
     },
     "settings": {
         "general": "General",

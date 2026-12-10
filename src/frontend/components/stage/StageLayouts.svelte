@@ -11,6 +11,7 @@
     import Center from "../system/Center.svelte"
     import SkeletonStageSlide from "./SkeletonStageSlide.svelte"
     import StageSlide from "./StageSlide.svelte"
+    import { addStageTemplate } from "./stageTemplate"
 
     function addSlide() {
         history({ id: "UPDATE", location: { page: "stage", id: "stage" } })
@@ -127,7 +128,11 @@
         </Center>
     {/if}
 
-    <FloatingInputs onlyOne>
+    <FloatingInputs>
+        <MaterialButton disabled={readOnly} icon="stage" title="stage.template_tip" on:click={addStageTemplate}>
+            {#if !$labelsDisabled}<T id="stage.template_button" />{/if}
+        </MaterialButton>
+        <div class="divider"></div>
         <MaterialButton disabled={readOnly} icon="add" title="show.new_layout" on:click={addSlide}>
             {#if !$labelsDisabled}<T id="show.new_layout" />{/if}
         </MaterialButton>
