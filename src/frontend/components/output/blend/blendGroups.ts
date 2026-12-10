@@ -127,19 +127,21 @@ export function setBlendPattern(groupId: string, pattern: BlendPattern) {
 // writes the same change to every member, then keeps the group's style at the canvas size
 function updateGroup(groupId: string, change: (group: BlendGroupMember) => void) {
     let config: BlendGroupConfig | null = null
+    let before = null as BlendGroupConfig | null
     let styleId = ""
     markUnsaved()
     outputs.update((a) => {
         Object.values(a).forEach((output) => {
             const group = blendGroupOf(output)
             if (group?.groupId !== groupId) return
+            if (!before) before = clone(group.config)
             change(group)
             config = group.config
             styleId = group.styleId || ""
         })
         return a
     })
-    if (config && styleId) fitCanvasStyle(styleId, config)
+    if (config && styleId) fitCanvasStyle(styleId, config, before)
 }
 
 function createCanvasStyle(baseStyleId: string | undefined, config: BlendGroupConfig): string {
@@ -154,12 +156,19 @@ function createCanvasStyle(baseStyleId: string | undefined, config: BlendGroupCo
     return id
 }
 
-function fitCanvasStyle(styleId: string, config: BlendGroupConfig) {
+// the style follows the wall's size only while it still has the size the app gave it: a proportion the
+// operator chose in Settings › Styles (e.g. 100:15 to fit the screen) is kept
+function fitCanvasStyle(styleId: string, config: BlendGroupConfig, before: BlendGroupConfig | null = null) {
     const size = canvasSize(config)
     const current = get(styles)[styleId]
     if (!current) return
     const ratio = current.aspectRatio
     if (ratio?.width === size.width && ratio?.height === size.height) return
+    if (before && ratio?.width && ratio?.height) {
+        const old = canvasSize(normalizeBlendGroup(before))
+        const sameShape = Math.abs(ratio.width / ratio.height - old.width / old.height) < 0.001
+        if (!sameShape) return
+    }
     markUnsaved()
     styles.update((a) => {
         if (!a[styleId]) return a

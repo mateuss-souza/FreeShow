@@ -6,6 +6,7 @@ import { get } from "svelte/store"
 import type { Template } from "../../../../types/Show"
 import { outputs, styles, templates } from "../../../stores"
 import { translateText } from "../../../utils/language"
+import { WALL_TEMPLATE_ID, wallStyleIds } from "../../output/blend/wallTemplate"
 
 export const READABLE_TEMPLATE_ID = "fork_two_lines_bar"
 
@@ -73,10 +74,15 @@ export function applyReadableTheme() {
 
 /** back to whole slides with the template they had before (none) */
 export function removeReadableTheme() {
+    const walls = wallStyleIds()
     styles.update((a) => {
         screenStyleIds().forEach((id) => {
             if (!a[id]) return
-            if (a[id].template === READABLE_TEMPLATE_ID) delete a[id].template
+            // a wall goes back to its own text box template
+            if (a[id].template === READABLE_TEMPLATE_ID) {
+                if (walls.includes(id)) a[id].template = WALL_TEMPLATE_ID
+                else delete a[id].template
+            }
             delete a[id].lines
         })
         return a

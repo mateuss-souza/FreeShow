@@ -2,6 +2,7 @@ import { get } from "svelte/store"
 import { uid } from "uid"
 import type { Item, Layout, Line, Slide, SlideData, Timeline } from "../../types/Show"
 import { DEFAULT_ITEM_STYLE } from "../components/edit/scripts/itemHelpers"
+import { getItemStyle } from "./propresenterBounds"
 import { getExtension, getFileName, getMediaType } from "../components/helpers/media"
 import { checkName, getGlobalGroup, initializeMetadata, newSlide } from "../components/helpers/show"
 import { translateText } from "../utils/language"
@@ -769,7 +770,7 @@ function convertProToSlides(song: any): ConvertedShow {
                 resolution: tempSlide.size
             },
             notes: "",
-            items: tempSlide.items.map(convertItem)
+            items: tempSlide.items.map((item: any) => convertItem(item, tempSlide.size))
         }
 
         if (isParent) {
@@ -828,22 +829,13 @@ function buildTimeline(cues: any[], layouts: any[], slides: Record<string, Slide
     return { actions } as Timeline
 }
 
-function convertItem(item: any): Item {
+function convertItem(item: any, slideSize?: { width?: number; height?: number }): Item {
     return {
-        style: getItemStyle(item),
+        style: getItemStyle(item, slideSize),
         lines: (item.text as string).split("\n").map((lineText) => ({ align: "", text: [{ value: lineText, style: "" }] }))
     }
 }
 
-function getItemStyle(item: any): string {
-    const bounds = item.bounds
-    if (!bounds) return DEFAULT_ITEM_STYLE
-
-    const { origin: pos, size } = bounds
-    if (Object.keys(pos).length !== 2 || Object.keys(size).length !== 2) return DEFAULT_ITEM_STYLE
-
-    return `left:${pos.x}px;top:${pos.y}px;width:${size.width}px;height:${size.height}px;`
-}
 
 function getArrangements(arrangements: any): any[] {
     if (!Array.isArray(arrangements)) return []

@@ -2219,7 +2219,8 @@
         "shell_slides_many": "slides",
         "shell_new_song": "New song",
         "shell_import": "Import",
-        "shell_import_hint": "Import songs from ProPresenter, EasyWorship, OpenLP, text and more"
+        "shell_import_hint": "Import songs from ProPresenter, EasyWorship, OpenLP, text and more",
+        "wall_template": "Wall text"
     },
     "section_backgrounds": {
         "tab": "Backgrounds",

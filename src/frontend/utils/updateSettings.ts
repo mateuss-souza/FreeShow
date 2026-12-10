@@ -1,3 +1,4 @@
+import { watchWallTemplates } from "../components/output/blend/wallTemplate"
 import { get } from "svelte/store"
 import { uid } from "uid"
 import { OUTPUT } from "../../types/Channels"
@@ -199,6 +200,8 @@ export function updateSettings(data: any) {
     // loadShows(Object.keys(get(shows)))
 
     loaded.set(true)
+    // walls get their text box template once templates, styles and outputs are all in
+    watchWallTemplates()
 
     window.api.send("LOADED")
 }
