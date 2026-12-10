@@ -1,4 +1,6 @@
+import { get } from "svelte/store"
 import { uid } from "uid"
+import { stageShows } from "../../stores"
 import type { StageItem, StageLayout } from "../../../types/Stage"
 import { translateText } from "../../utils/language"
 import { history } from "../helpers/history"
@@ -35,4 +37,36 @@ export function stageTemplateLayout(): StageLayout {
 
 export function addStageTemplate() {
     history({ id: "UPDATE", newData: { data: stageTemplateLayout() }, location: { page: "stage", id: "stage" } })
+}
+
+// STREAM LOWER THIRD
+// A stage layout that OBS shows as a browser source over the camera: the current slide in a bar at the
+// bottom, on a transparent page, and nothing at all when the screen has no text.
+
+export function streamLowerThirdLayout(): StageLayout {
+    const id = uid(5)
+    const item: StageItem = {
+        type: "slide_text",
+        slideOffset: 0,
+        style: box(160, 790, 1600, 230, "font-size: 800px;background-color: rgba(0, 0, 0, 0.62);border-radius: 16px;padding: 12px 40px;"),
+        align: "",
+        // hidden when there is no text, so the bar doesn't stay on the stream between songs
+        conditions: { showItem: [[[[{ element: "text", operator: "isNot", value: "" }]]]] }
+    }
+
+    return {
+        name: translateText("stage.lower_third_name") || "Stream lower third",
+        disabled: false,
+        password: "",
+        settings: { background: false, color: "transparent", labels: false, showLabelIfEmptySlide: false },
+        items: { [id]: item },
+        itemOrder: [id]
+    }
+}
+
+/** creates the layout (undoable) and returns its id */
+export function addStreamLowerThird(): string {
+    const before = new Set(Object.keys(get(stageShows)))
+    history({ id: "UPDATE", newData: { data: streamLowerThirdLayout() }, location: { page: "stage", id: "stage" } })
+    return Object.keys(get(stageShows)).find((id) => !before.has(id)) || ""
 }

@@ -60,6 +60,7 @@ Mockups: Claude design canvas "FreeShow redesign" (Live mode, Search, Prepare mo
 - Projectors: `redesign/projectors/ProjectorSetup.svelte` (full-window, 5 steps: find, order, seams, corners, brightness), opened by "Configurar projetores" in Settings › Outputs (`projectorSetupOutput` store). Writes through `blendGroups.ts`, live. Seam brightness = group gamma, transition = group curve (one value for all seams; ProPresenter has them per seam). Keys don't leak to the slides behind it. The old field list (`BlendGroupSettings.svelte`) stays below the button.
 - Section backgrounds: `show/sectionBackgrounds/` — tab "Fundos" in Show tools. Plan per layout in `show.sectionBackgrounds` (kind → media path, `lastChorus`); `sectionMath.ts` (pure, tested) writes FreeShow's normal layout-slide backgrounds on the first slide of each section run; whole show saved as one history entry (`show_key`). Kinds = global group, else group name without number; chorus detected in pt/en.
 - Pastor stage: `stage/stageTemplate.ts`, button "Palco do pastor" in the Stage tab.
+- Stream lower third (OBS): button "Legenda da transmissão" in the Stage tab → `stage/streamLowerThird.ts`. Creates a stage layout (transparent, one slide_text bar at the bottom, hidden by a condition when there is no text) and, if OBS is connected (Functions › OBS, upstream `utils/obsTalk.ts`), adds a Browser source `FreeShow · Legenda` to the program scene (`obsAddBrowserSource`, CreateInput / SetInputSettings). Otherwise shows and copies the URL. URL = stage server `http://<host>:5511/?id=<layout>&transparent=1`; `?transparent` in `src/server/stage` clears page backgrounds and the tap menu.
 - Credits index: the main process caches artist, author, composer and key of every show in the `CACHE` store as `meta` (`src/types/ShowMetaCache.ts`, hooks in `src/electron/utils/files.ts` loadShows/loadShowsAsync, read once per show); frontend store `redesign/search/metaStore.ts`, saved with the cache in `utils/save.ts`, updated on show save in `helpers/setShow.ts`.
 
 ## Build, test, release
@@ -79,7 +80,7 @@ Claude design canvas "FreeShow redesign": Live mode, Search, Prepare (services a
 2. Projector and blend setup screen, following the approved prototype (Design canvas board "Projetores e mesclagem"; tokens in DESIGN.md).
 3. Claude connector (MCP) so Claude can build a service and run the screens, every change undoable; replaces the planned in-app assistant.
 4. Backgrounds that change through a song (per section, the big one saved for the last chorus).
-5. OBS connection: sermon slides as lower thirds on the stream. Part of this package, done last.
+5. OBS connection: sermon slides as lower thirds on the stream (done: stream lower third).
 Band following: live band = operator by hand; playback = the existing YouTube playback recording. Not doing: multitrack/MIDI.
 No readiness score or counters anywhere (the user saw no point in them).
 

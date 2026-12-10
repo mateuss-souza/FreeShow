@@ -12,6 +12,7 @@
     import SkeletonStageSlide from "./SkeletonStageSlide.svelte"
     import StageSlide from "./StageSlide.svelte"
     import { addStageTemplate } from "./stageTemplate"
+    import { createStreamLowerThird } from "./streamLowerThird"
 
     function addSlide() {
         history({ id: "UPDATE", location: { page: "stage", id: "stage" } })
@@ -129,6 +130,10 @@
     {/if}
 
     <FloatingInputs>
+        <MaterialButton disabled={readOnly} icon="captions" title="stage.lower_third_tip" on:click={createStreamLowerThird}>
+            {#if !$labelsDisabled}<T id="stage.lower_third_button" />{/if}
+        </MaterialButton>
+        <div class="divider"></div>
         <MaterialButton disabled={readOnly} icon="stage" title="stage.template_tip" on:click={addStageTemplate}>
             {#if !$labelsDisabled}<T id="stage.template_button" />{/if}
         </MaterialButton>

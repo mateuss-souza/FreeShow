@@ -1377,7 +1377,12 @@
         "create_stage_output": "Criar saída de palco",
         "template_name": "Palco do pastor",
         "template_button": "Palco do pastor",
-        "template_tip": "Nova tela de palco com slide atual, próximo slide, timer, relógio e anotações"
+        "template_tip": "Nova tela de palco com slide atual, próximo slide, timer, relógio e anotações",
+        "lower_third_name": "Legenda da transmissão",
+        "lower_third_button": "Legenda da transmissão",
+        "lower_third_tip": "O texto do slide como legenda sobre a câmera no OBS (a faixa some quando não há texto)",
+        "lower_third_added": "Legenda adicionada à cena do OBS",
+        "lower_third_manual": "No OBS, adicione uma fonte Navegador com este endereço (já copiado), largura 1920 e altura 1080. Para o FreeShow adicionar sozinho, conecte o OBS em Funções › OBS."
     },
     "settings": {
         "general": "Geral",

@@ -31,7 +31,10 @@
     }
 
     let clicked: boolean = false
+    // in OBS (?transparent) nobody clicks, and the menu must never show on the stream
+    const transparentPage = new URLSearchParams(window.location.search).has("transparent")
     const click = (e: any) => {
+        if (transparentPage) return
         if (e.target.closest(".clicked")) return
 
         // wait for actions to maybe open

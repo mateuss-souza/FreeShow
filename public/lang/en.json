@@ -1401,7 +1401,12 @@
         "create_stage_output": "Create stage output",
         "template_name": "Pastor stage",
         "template_button": "Pastor stage",
-        "template_tip": "New stage screen with current slide, next slide, timer, clock and notes"
+        "template_tip": "New stage screen with current slide, next slide, timer, clock and notes",
+        "lower_third_name": "Stream lower third",
+        "lower_third_button": "Stream lower third",
+        "lower_third_tip": "Slide text as a lower third over the camera in OBS (the bar hides when there is no text)",
+        "lower_third_added": "Lower third added to the OBS scene",
+        "lower_third_manual": "In OBS, add a Browser source with this address (already copied), width 1920 and height 1080. To have FreeShow add it by itself, connect OBS in Functions › OBS."
     },
     "settings": {
         "general": "General",

@@ -127,6 +127,10 @@ class OBSWebSocket {
         this.dataListeners.set(k, callback)
     }
 
+    unlisten(key: string) {
+        this.dataListeners.delete(key)
+    }
+
     // Helper for sending commands (OpCode 6)
     call(requestType: string, requestData?: any) {
         this.send({
@@ -227,4 +231,57 @@ export async function obsStopRecording() {
     const obs = await connectToOBS()
     if (!obs.isConnected) return
     obs.call("StopRecord")
+}
+
+// REQUESTS WITH ANSWERS (used by the stream lower third)
+
+/** sends one request and waits for its answer (OBS replies with op 7 and the same requestId) */
+async function obsRequest(requestType: string, requestData?: any, timeout = 4000): Promise<{ ok: boolean; data?: any; error?: string }> {
+    const obs = await connectToOBS()
+    if (!obs.isConnected) return { ok: false, error: "not connected" }
+
+    const requestId = "fs_" + Math.random().toString(36).slice(2, 9)
+    return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+            obs.unlisten(requestId)
+            resolve({ ok: false, error: "no answer from OBS" })
+        }, timeout)
+        obs.listen((msg: any) => {
+            if (msg.op !== 7 || msg.d?.requestId !== requestId) return
+            clearTimeout(timer)
+            obs.unlisten(requestId)
+            const status = msg.d.requestStatus || {}
+            resolve({ ok: !!status.result, data: msg.d.responseData, error: status.comment })
+        }, requestId)
+        obs.send({ op: 6, d: { requestType, requestId, requestData } })
+    })
+}
+
+/**
+ * Puts a web page in OBS as a browser source in the scene on air (or updates it if it is already there).
+ * Returns the scene it went to, or an error text.
+ */
+export async function obsAddBrowserSource(inputName: string, url: string, width: number, height: number): Promise<{ scene?: string; error?: string }> {
+    const inputSettings = {
+        url,
+        width,
+        height,
+        // the page is transparent; OBS's own default CSS would paint it white
+        css: "body { background-color: rgba(0, 0, 0, 0); margin: 0px auto; overflow: hidden; }",
+        reroute_audio: false,
+        shutdown: false
+    }
+
+    const scene = await obsRequest("GetCurrentProgramScene")
+    if (!scene.ok) return { error: scene.error || "OBS" }
+    const sceneName = scene.data?.currentProgramSceneName || scene.data?.sceneName
+    if (!sceneName) return { error: "no scene" }
+
+    const created = await obsRequest("CreateInput", { sceneName, inputName, inputKind: "browser_source", inputSettings, sceneItemEnabled: true })
+    if (created.ok) return { scene: sceneName }
+
+    // already exists (code 601): just point it at the new address
+    const updated = await obsRequest("SetInputSettings", { inputName, inputSettings, overlay: true })
+    if (updated.ok) return { scene: sceneName }
+    return { error: created.error || updated.error || "OBS" }
 }
