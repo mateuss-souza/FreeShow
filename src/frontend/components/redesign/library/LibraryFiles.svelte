@@ -11,6 +11,7 @@
     import { addProjectItem } from "../../../converters/project"
     import SelectElem from "../../system/SelectElem.svelte"
     import { t } from "../shell/shell"
+    import { translateText } from "../../../utils/language"
 
     export let kind: "media" | "audio" = "media"
     export let query = ""
@@ -18,7 +19,16 @@
     $: folderStore = kind === "audio" ? $audioFolders : $mediaFolders
     $: folders = Object.entries(folderStore || {})
         .filter(([, f]) => f?.path)
-        .map(([id, f]) => ({ id, name: f.name || getFileName(f.path || ""), path: f.path as string }))
+        .map(([id, f]) => ({ id, name: folderName(f.name, f.path), path: f.path as string }))
+
+    // default folders are named with translation keys ("category.music")
+    function folderName(name: string | undefined, path: string | undefined) {
+        if (name && /^[a-z_]+\.[a-z_]+$/.test(name)) {
+            const translated = translateText(name)
+            if (translated && translated !== name) return translated
+        }
+        return name || getFileName(path || "")
+    }
 
     let folderId = ""
     $: if ((!folderId || !folders.find((f) => f.id === folderId)) && folders.length) folderId = folders[0].id

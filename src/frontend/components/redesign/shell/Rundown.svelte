@@ -227,20 +227,24 @@
     .nextText {
         color: var(--accent);
     }
+    /* the move/remove buttons only take room on the row you are on, so titles get the full width */
     .tools {
-        display: flex;
+        display: none;
         gap: 0;
         padding-right: 4px;
-        opacity: 0;
-        transition: opacity 150ms var(--ease);
     }
     .row:hover .tools,
     .row:focus-within .tools,
     .row.selected .tools {
-        opacity: 1;
+        display: flex;
+    }
+    .meta {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .iconBtn {
-        width: 44px;
+        width: 36px;
         height: 44px;
         border-radius: 8px;
         border: none;

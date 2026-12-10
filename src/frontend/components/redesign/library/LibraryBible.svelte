@@ -15,7 +15,7 @@
         .map(([id, s]) => ({ id, name: (s as any).customName || (s as any).name || id }))
     $: bibleId = $drawerTabsData.scripture?.activeSubTab && $scriptures[$drawerTabsData.scripture.activeSubTab] ? $drawerTabsData.scripture.activeSubTab : bibleList[0]?.id || ""
     function setBible(id: string) {
-        drawerTabsData.update((a) => ({ ...a, scripture: { ...(a.scripture || {}), activeSubTab: id } }))
+        drawerTabsData.update((a) => ({ ...a, scripture: { ...(a.scripture || {}), enabled: a.scripture?.enabled ?? true, activeSubTab: id } }))
     }
 
     let bible: any = null
@@ -28,7 +28,10 @@
         bible = await loadJsonBible(realId)
     }
 
-    $: books = (bible?.data?.books || []) as { number: number; name: string; chapters: { number: number; verses: { number: number; text: string }[] }[] }[]
+    type VerseT = { number: number; text: string }
+    type ChapterT = { number: number; verses?: VerseT[] }
+    type BookT = { number: number; name: string; chapters?: ChapterT[] }
+    $: books = (bible?.data?.books || []) as BookT[]
     let testament: "ot" | "nt" = "ot"
     $: shownBooks = books.filter((b) => (testament === "ot" ? b.number <= 39 : b.number > 39))
 
@@ -37,9 +40,31 @@
     let verses: number[] = []
     let lastVerse: number | null = null
 
-    $: book = books.find((b) => b.number === bookNumber) || books[0]
-    $: chapter = book?.chapters?.find((c) => c.number === chapterNumber) || book?.chapters?.[0]
-    $: if (book) testament = book.number <= 39 ? "ot" : "nt"
+    // Online (API) Bibles load a book's chapters and a chapter's verses on demand, so always
+    // go through the engine's getBook/getChapter instead of reading bible.data directly.
+    let book: BookT | null = null
+    let chapterList: number[] = []
+    let chapter: ChapterT | null = null
+    let loadToken = 0
+    $: if (bible) loadSelection(bible, bookNumber, chapterNumber)
+    async function loadSelection(b: any, bookN: number, chapterN: number) {
+        const token = ++loadToken
+        try {
+            const bookObj = await b.getBook(bookN)
+            if (token !== loadToken) return
+            const chapters = (bookObj?.data?.chapters || []) as ChapterT[]
+            const wanted = chapters.find((c) => Number(c.number) === chapterN) ? chapterN : Number(chapters[0]?.number) || 1
+            const chapterObj = await bookObj.getChapter(wanted)
+            if (token !== loadToken) return
+            book = { number: Number(bookObj.number), name: bookObj.name }
+            chapterList = chapters.map((c) => Number(c.number))
+            chapter = { number: wanted, verses: (chapterObj?.data?.verses || []).map((v: any) => ({ number: Number(v.number), text: v.text })) }
+            testament = book.number <= 39 ? "ot" : "nt"
+        } catch (err) {
+            console.error("Library Bible:", err)
+            if (token === loadToken) chapter = { number: chapterN, verses: [] }
+        }
+    }
 
     function pickBook(n: number) {
         bookNumber = n
@@ -59,22 +84,33 @@
 
     // typing a reference ("Sl 23 1-6", "João 3:16") jumps there
     let lastQuery = ""
-    $: if (query !== lastQuery) jumpTo(query)
+    let jumpTimer: ReturnType<typeof setTimeout> | null = null
+    $: if (query !== lastQuery) {
+        lastQuery = query
+        if (jumpTimer) clearTimeout(jumpTimer)
+        jumpTimer = setTimeout(() => jumpTo(query), 250)
+    }
     async function jumpTo(text: string) {
-        lastQuery = text
-        if (!text.trim() || !bibleId) return
+        if (!text.trim() || !bibleId || !bible) return
         const found = await resolveScriptureReference(text, bibleId)
-        if (!found) return
-        const n = Number(found.book)
-        if (n > 0) bookNumber = n
+        if (!found || text !== query) return
+        // the engine may return a book number, index or id: let the Bible resolve it
+        let n = Number(found.book)
+        try {
+            const bookObj = await bible.getBook(found.book)
+            n = Number(bookObj?.number) || n
+        } catch {}
+        if (!(n > 0)) return
+        const picked = (found.verses || []).map(Number).filter(Boolean)
+        bookNumber = n
         chapterNumber = Number(found.chapter) || 1
-        verses = (found.verses || []).map(Number).filter(Boolean)
-        lastVerse = verses[verses.length - 1] ?? null
+        verses = picked
+        lastVerse = picked[picked.length - 1] ?? null
     }
 
     const plain = (text: string) => (text || "").replace(/<[^>]+>/g, "").replace(/[*_]/g, "")
     $: chosen = (chapter?.verses || []).filter((v) => verses.includes(v.number))
-    $: reference = book && verses.length ? `${book.name} ${chapter?.number}:${verseRanges(verses)}` : ""
+    $: reference = book && chapter && verses.length ? `${book.name} ${chapter.number}:${verseRanges(verses)}` : ""
 
     // the engine reads the selection from these stores
     function select() {
@@ -117,8 +153,8 @@
         <div class="picker">
             <span class="label">{t("chapter")}</span>
             <div class="numbers">
-                {#each book?.chapters || [] as c (c.number)}
-                    <button class="n" class:on={c.number === chapter?.number} on:click={() => pickChapter(c.number)}>{c.number}</button>
+                {#each chapterList as c (c)}
+                    <button class="n" class:on={c === chapter?.number} on:click={() => pickChapter(c)}>{c}</button>
                 {/each}
             </div>
             <span class="label">{t("verses_hint")}</span>
