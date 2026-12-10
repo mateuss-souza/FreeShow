@@ -36,18 +36,36 @@
 
     type FileItem = { path: string; name: string; type: string }
     let files: FileItem[] = []
+    // Pictures/Movies usually keep everything in subfolders, so the library walks into them
+    let subPath = ""
+    let subfolders: { path: string; name: string }[] = []
+    let lastFolderId = ""
+    $: if (folderId !== lastFolderId) {
+        lastFolderId = folderId
+        subPath = ""
+    }
+    $: currentPath = subPath || folder?.path || ""
+    function goUp() {
+        if (!folder || !subPath) return
+        const parent = subPath.replace(/[\\/][^\\/]+[\\/]?$/, "")
+        subPath = !parent || parent.length <= folder.path.replace(/[\\/]$/, "").length ? "" : parent
+    }
     let request = 0
-    $: if (folder) readFolder(folder.path)
+    $: if (currentPath) readFolder(currentPath)
     async function readFolder(path: string) {
         const current = ++request
         const data: any = await requestMain(Main.READ_FOLDER, { path, depth: 0 })
         if (current !== request || !data) return
+        subfolders = Object.values(data)
+            .filter((a: any) => a?.isFolder && !(a.name || getFileName(a.path || "")).startsWith("."))
+            .map((a: any) => ({ path: a.path, name: a.name || getFileName(a.path) }))
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
         files = Object.values(data)
             .filter((a: any) => a && !a.isFolder && isMediaExtension(getExtension(a.name || a.path), kind === "audio"))
             .filter((a: any) => (kind === "audio" ? getMediaType(getExtension(a.name || a.path)) === "audio" : getMediaType(getExtension(a.name || a.path)) !== "audio"))
             .map((a: any) => ({ path: a.path, name: removeExtension(a.name || getFileName(a.path)), type: getMediaType(getExtension(a.name || a.path)) }))
             .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-        counts = { ...counts, [folderId]: files.length }
+        if (!subPath) counts = { ...counts, [folderId]: files.length + subfolders.length }
     }
     let counts: { [id: string]: number } = {}
 
@@ -104,6 +122,18 @@
             {/each}
         </div>
 
+        <div class="filesCol">
+        {#if subPath || subfolders.length}
+            <div class="crumbs">
+                {#if subPath}
+                    <button class="chip back" on:click={goUp}>← {t("back")}</button>
+                    <span class="faint ellipsis here">{getFileName(subPath)}</span>
+                {/if}
+                {#each subfolders as sf (sf.path)}
+                    <button class="chip" on:click={() => (subPath = sf.path)}>▸ {sf.name}</button>
+                {/each}
+            </div>
+        {/if}
         {#if kind === "media"}
             <div class="grid">
                 {#each shown as file (file.path)}
@@ -117,7 +147,7 @@
                         </button>
                     </SelectElem>
                 {:else}
-                    <p class="empty">{query ? t("no_results") : t("empty_folder")}</p>
+                    {#if query || !subfolders.length}<p class="empty">{query ? t("no_results") : t("empty_folder")}</p>{/if}
                 {/each}
             </div>
         {:else}
@@ -134,10 +164,11 @@
                         </div>
                     </SelectElem>
                 {:else}
-                    <p class="empty">{query ? t("no_results") : t("empty_folder")}</p>
+                    {#if query || !subfolders.length}<p class="empty">{query ? t("no_results") : t("empty_folder")}</p>{/if}
                 {/each}
             </div>
         {/if}
+        </div>
 
         {#if kind === "media"}
             <section class="preview" aria-label={t("preview")}>
@@ -203,8 +234,47 @@
         background: var(--surface-2);
         border-color: var(--line-strong);
     }
+    .filesCol {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .crumbs {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        max-height: 96px;
+        overflow-y: auto;
+        flex: none;
+    }
+    .chip {
+        min-height: 36px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .chip:hover {
+        background: var(--surface-2);
+    }
+    .chip.back {
+        border-color: var(--line-strong);
+    }
+    .here {
+        max-width: 240px;
+        font-size: 13px;
+    }
     .grid {
         flex: 1;
+        min-height: 0;
         min-width: 0;
         overflow-y: auto;
         display: grid;
@@ -266,6 +336,7 @@
     }
     .audioList {
         flex: 1;
+        min-height: 0;
         min-width: 0;
         overflow-y: auto;
         display: flex;

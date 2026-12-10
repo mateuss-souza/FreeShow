@@ -24,3 +24,16 @@ describe("library helpers", () => {
         expect(relativeDay(Date.now() - 86400000 * 15, t)).toBe("há 2 semanas")
     })
 })
+
+import { parseChapterVerses } from "./library"
+describe("parseChapterVerses", () => {
+    it("reads chapter and verses in the usual forms", () => {
+        expect(parseChapterVerses("John 3:16")).toEqual({ chapter: 3, verses: [16] })
+        expect(parseChapterVerses("João 3:16-18")).toEqual({ chapter: 3, verses: [16, 17, 18] })
+        expect(parseChapterVerses("Sl 23 1-6")).toEqual({ chapter: 23, verses: [1, 2, 3, 4, 5, 6] })
+        expect(parseChapterVerses("Jo 3.16")).toEqual({ chapter: 3, verses: [16] })
+        expect(parseChapterVerses("1 Co 13:4")).toEqual({ chapter: 13, verses: [4] })
+        expect(parseChapterVerses("Sl 23")).toEqual({ chapter: 23, verses: [] })
+        expect(parseChapterVerses("John")).toBeNull()
+    })
+})

@@ -70,3 +70,17 @@ export function toggleVerse(selected: number[], verse: number, range: boolean, l
     }
     return selected.includes(verse) ? selected.filter((v) => v !== verse) : [...selected, verse].sort((x, y) => x - y)
 }
+
+// "João 3:16", "Jo 3.16-18", "Sl 23 1-6", "Sl 23" → chapter and verses (empty verses = whole chapter)
+export function parseChapterVerses(text: string): { chapter: number; verses: number[] } | null {
+    const m = text.trim().match(/(\d+)\s*(?:[:.,]\s*|\s+)(\d+)(?:\s*-\s*(\d+))?\s*$/)
+    if (m && /\D/.test(text.trim().slice(0, m.index || 0)) && (m.index || 0) > 0) {
+        const chapter = Number(m[1])
+        const start = Number(m[2])
+        const end = m[3] ? Number(m[3]) : start
+        if (chapter > 0 && start > 0 && end >= start) return { chapter, verses: Array.from({ length: end - start + 1 }, (_, i) => start + i) }
+    }
+    const c = text.trim().match(/\D\s*(\d+)\s*$/)
+    if (c) return { chapter: Number(c[1]), verses: [] }
+    return null
+}

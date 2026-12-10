@@ -5,7 +5,7 @@
     import { activeProject, activeScripture, drawerTabsData, scriptures, scriptureSettings } from "../../../stores"
     import { createScriptureShow, loadJsonBible, playScripture, resolveScriptureReference } from "../../drawer/bible/scripture"
     import { t } from "../shell/shell"
-    import { toggleVerse, verseRanges } from "./library"
+    import { parseChapterVerses, toggleVerse, verseRanges } from "./library"
 
     export let query = ""
 
@@ -101,9 +101,12 @@
             n = Number(bookObj?.number) || n
         } catch {}
         if (!(n > 0)) return
-        const picked = (found.verses || []).map(Number).filter(Boolean)
+        // read chapter and verses from the text ourselves: online Bibles have no chapters loaded yet,
+        // so the engine finds the book but falls back to chapter 1 with every verse
+        const typed = parseChapterVerses(text)
+        const picked = typed ? typed.verses : (found.verses || []).map(Number).filter(Boolean)
         bookNumber = n
-        chapterNumber = Number(found.chapter) || 1
+        chapterNumber = typed?.chapter || Number(found.chapter) || 1
         verses = picked
         lastVerse = picked[picked.length - 1] ?? null
     }
@@ -284,6 +287,7 @@
         gap: 12px;
         box-sizing: border-box;
         min-height: 0;
+        overflow-y: auto;
     }
     .previewHead {
         display: flex;
@@ -309,8 +313,9 @@
         max-width: 160px;
     }
     .text {
-        flex: 1;
-        min-height: 0;
+        flex: 1 0 auto;
+        min-height: 4.8em;
+        max-height: 40vh;
         overflow-y: auto;
         margin: 0;
         font-size: 14px;

@@ -2213,7 +2213,8 @@
         "shell_type_audio": "Audio",
         "shell_search_songs_hint": "Title, a phrase of the lyrics or artist",
         "shell_search_bible_hint": "E.g. Ps 23 1-6, John 3:16",
-        "shell_search_media_hint": "Search by name"
+        "shell_search_media_hint": "Search by name",
+        "shell_back": "Back"
     },
     "section_backgrounds": {
         "tab": "Backgrounds",

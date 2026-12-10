@@ -500,7 +500,7 @@
         "events": "Eventos",
         "pictures": "Imagens",
         "videos": "Vídeos",
-        "music": "Musica",
+        "music": "Música",
         "offers": "Ofertas",
         "notice": "Avisos",
         "visuals": "Visuais",
@@ -2178,7 +2178,8 @@
         "shell_type_audio": "Áudio",
         "shell_search_songs_hint": "Título, trecho da letra ou artista",
         "shell_search_bible_hint": "Ex.: Sl 23 1-6, João 3:16",
-        "shell_search_media_hint": "Buscar pelo nome"
+        "shell_search_media_hint": "Buscar pelo nome",
+        "shell_back": "Voltar"
     },
     "section_backgrounds": {
         "tab": "Fundos",
