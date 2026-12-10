@@ -67,9 +67,15 @@ Claude design canvas "FreeShow redesign": Live mode, Search, Prepare (services a
 
 ## Agreed next work (2026-12-10)
 1. Stage screen template: next slide, pastor's notes, timer.
-2. Claude connector (MCP) so Claude can build a service and run the screens, every change undoable; replaces the planned in-app assistant.
-3. Backgrounds that change through a song (per section, the big one saved for the last chorus).
-Not doing: following a multitrack/MIDI (the band plays live without tracks); sermon slides as lower thirds for the stream (no streaming yet; planned later with OBS on the same PC).
+2. Projector and blend setup screen, following the approved prototype (Design canvas board "Projetores e mesclagem"; tokens in DESIGN.md).
+3. Claude connector (MCP) so Claude can build a service and run the screens, every change undoable; replaces the planned in-app assistant.
+4. Backgrounds that change through a song (per section, the big one saved for the last chorus).
+5. OBS connection: sermon slides as lower thirds on the stream. Part of this package, done last.
+Band following: live band = operator by hand; playback = the existing YouTube playback recording. Not doing: multitrack/MIDI.
+No readiness score or counters anywhere (the user saw no point in them).
+
+## Design rules
+UI follows DESIGN.md (token contract, banned patterns, polish rules). Read it before any screen work.
 
 ## Pending
 
