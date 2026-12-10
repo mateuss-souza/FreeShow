@@ -5,6 +5,7 @@
     import { activeProject, activeShow, outputs, projects, shows, showsCache, stageShows, styles } from "../../../stores"
     import { applyReadableTheme, isReadableApplied, removeReadableTheme } from "../themes/readableTheme"
     import { projectorSetupOutput } from "../projectors/projectorSetup"
+    import PlaybackSyncPanel from "../../playback/PlaybackSyncPanel.svelte"
     import Rundown from "./Rundown.svelte"
     import ServiceTree from "./ServiceTree.svelte"
     import SlideGrid from "./SlideGrid.svelte"
@@ -32,6 +33,17 @@
     $: ref = show && item ? _show(item.id).layouts("active").ref()[0] || [] : []
     $: cards = slideCards(show, ref)
     $: chips = arrangement(cards, ref)
+
+    // the playback panel works on the active show, so the song on screen here is the active one
+    // (only when the item changes here, so the library or the editor can still pick another song)
+    let activeFor = ""
+    $: itemKey = item ? `${projectId}:${selected}:${item.id}` : ""
+    $: if (itemKey !== activeFor) {
+        activeFor = itemKey
+        if (item && (item.type || "show") === "show" && $activeShow?.id !== item.id) activeShow.set({ id: item.id, type: "show", index: selected, project: projectId } as any)
+    }
+    $: playbackCount = Object.keys(show?.playbackSyncs || {}).length
+    let playbackOpen = false
 
     function select(i: number) {
         selected = i
@@ -85,6 +97,22 @@
                     {/each}
                 </div>
             {/if}
+            {#if kind === "song"}
+                <section class="playbackBox">
+                    <button class="playbackHead" aria-expanded={playbackOpen} on:click={() => (playbackOpen = !playbackOpen)}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" /></svg>
+                        <span class="pbTitle">{t("playback_title")}</span>
+                        <span class="muted">{playbackCount ? `${playbackCount} ${playbackCount === 1 ? t("playback_one") : t("playback_many")}` : t("playback_none")}</span>
+                        <span class="chev" aria-hidden="true">{playbackOpen ? "▾" : "▸"}</span>
+                    </button>
+                    {#if playbackOpen}
+                        <div class="playbackBody">
+                            <p class="muted">{t("playback_help")}</p>
+                            <PlaybackSyncPanel />
+                        </div>
+                    {/if}
+                </section>
+            {/if}
             {#if kind === "song" || kind === "scripture"}
                 <SlideGrid {cards} interactive={false} />
             {:else}
@@ -129,6 +157,50 @@
 </div>
 
 <style>
+    .playbackBox {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+        margin-bottom: 16px;
+        flex: none;
+    }
+    .playbackHead {
+        width: 100%;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 14px;
+        background: transparent;
+        border: none;
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+        text-align: left;
+        border-radius: 12px;
+    }
+    .playbackHead:hover {
+        background: var(--surface-2);
+    }
+    .playbackHead:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+    .pbTitle {
+        font-weight: 600;
+    }
+    .chev {
+        margin-left: auto;
+        color: var(--text-2);
+    }
+    .playbackBody {
+        padding: 0 14px 14px;
+    }
+    .playbackBody p {
+        margin: 0 0 10px;
+        font-size: 13px;
+    }
     .prepare {
         flex: 1;
         min-height: 0;

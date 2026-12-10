@@ -2225,7 +2225,12 @@
         "shell_delete_service_confirm": "Delete this service? Its songs stay in the library. Ctrl+Z undoes it.",
         "shell_delete_song": "Delete",
         "shell_delete_song_hint": "Delete the song from the library (Ctrl+Z undoes it)",
-        "shell_song_locked": "Locked song: unlock it in Classic to delete it"
+        "shell_song_locked": "Locked song: unlock it in Classic to delete it",
+        "shell_playback_title": "YouTube playback",
+        "shell_playback_one": "recording",
+        "shell_playback_many": "recordings",
+        "shell_playback_none": "no recording",
+        "shell_playback_help": "Paste the YouTube link, play the video and record the slide changes once. In the service, open the playback and the slides follow the video by themselves."
     },
     "section_backgrounds": {
         "tab": "Backgrounds",

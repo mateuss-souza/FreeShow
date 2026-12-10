@@ -11,7 +11,7 @@
     import { startTimerById } from "../../helpers/timerTick"
     import { clearAll, clearBackground, clearOverlays, clearSlide } from "../../output/clear"
     import PreviewOutput from "../../output/preview/PreviewOutput.svelte"
-    import { resumeFollowing, stopFollowing, syncClock, syncSession } from "../../playback/playbackSync"
+    import { openSession, resumeFollowing, stopFollowing, syncClock, syncSession } from "../../playback/playbackSync"
     import { formatTime } from "../../playback/syncMath"
     import Rundown from "./Rundown.svelte"
     import SlideGrid from "./SlideGrid.svelte"
@@ -51,6 +51,8 @@
 
     // PLAYBACK (the YouTube playback recording, when its player is open for this song)
     $: playback = $syncSession && $syncSession.showId === showId ? $syncSession : null
+    // recordings this song has, to open one when none is playing
+    $: recordings = Object.entries(($showsCache[showId] as any)?.playbackSyncs || {}).map(([id, s]: [string, any]) => ({ id, name: s.name || "YouTube" }))
 
     // TIMERS
     let now = new Date()
@@ -105,6 +107,16 @@
                     {:else if playback.mode === "manual"}
                         <button class="btn" on:click={resumeFollowing}>{t("resume_following")}</button>
                     {/if}
+                </div>
+            {:else if recordings.length}
+                <div class="playback">
+                    <span class="pbState">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" /></svg>
+                        {t("playback_title")}
+                    </span>
+                    {#each recordings as rec (rec.id)}
+                        <button class="btn" on:click={() => openSession(showId, rec.id)}>▶ {rec.name}</button>
+                    {/each}
                 </div>
             {/if}
 

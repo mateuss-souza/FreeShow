@@ -129,7 +129,7 @@
         position: fixed;
         right: 12px;
         bottom: 56px;
-        z-index: 4000;
+        z-index: 4500; /* above the new interface (4000), below popups (5000) */
         width: 372px;
         display: flex;
         flex-direction: column;

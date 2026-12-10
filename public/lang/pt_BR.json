@@ -2190,7 +2190,12 @@
         "shell_delete_service_confirm": "Excluir este culto? As músicas continuam na biblioteca. Dá para desfazer com Ctrl+Z.",
         "shell_delete_song": "Excluir",
         "shell_delete_song_hint": "Excluir a música da biblioteca (dá para desfazer com Ctrl+Z)",
-        "shell_song_locked": "Música bloqueada: desbloqueie no modo clássico para excluir"
+        "shell_song_locked": "Música bloqueada: desbloqueie no modo clássico para excluir",
+        "shell_playback_title": "Playback do YouTube",
+        "shell_playback_one": "gravação",
+        "shell_playback_many": "gravações",
+        "shell_playback_none": "nenhuma gravação",
+        "shell_playback_help": "Cole o link do vídeo do YouTube, toque o vídeo e grave as trocas de slide uma vez. No culto, abra o playback e os slides acompanham o vídeo sozinhos."
     },
     "section_backgrounds": {
         "tab": "Fundos",
