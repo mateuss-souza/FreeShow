@@ -2195,7 +2195,9 @@
         "shell_playback_one": "gravação",
         "shell_playback_many": "gravações",
         "shell_playback_none": "nenhuma gravação",
-        "shell_playback_help": "Cole o link do vídeo do YouTube, toque o vídeo e grave as trocas de slide uma vez. No culto, abra o playback e os slides acompanham o vídeo sozinhos."
+        "shell_playback_help": "Cole o link do vídeo do YouTube, toque o vídeo e grave as trocas de slide uma vez. No culto, abra o playback e os slides acompanham o vídeo sozinhos.",
+        "shell_add_bible": "Adicionar Bíblia",
+        "shell_add_bible_hint": "Buscar Bíblias online (API.Bible e YouVersion) ou importar um arquivo"
     },
     "section_backgrounds": {
         "tab": "Fundos",

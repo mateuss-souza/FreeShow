@@ -56,6 +56,9 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
                 <input aria-label={t("search_library")} placeholder={t(placeholder[$libraryTab])} bind:value={query} />
             </label>
+            {#if $libraryTab === "bible"}
+                <button class="headBtn" title={t("add_bible_hint")} on:click={() => activePopup.set("import_scripture")}>+ {t("add_bible")}</button>
+            {/if}
             {#if $libraryTab === "songs"}
                 <button class="headBtn primary" on:click={() => activePopup.set("show")}>+ {t("new_song")}</button>
                 <button class="headBtn" title={t("import_hint")} on:click={() => activePopup.set("import")}>{t("import")}</button>

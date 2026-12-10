@@ -2230,7 +2230,9 @@
         "shell_playback_one": "recording",
         "shell_playback_many": "recordings",
         "shell_playback_none": "no recording",
-        "shell_playback_help": "Paste the YouTube link, play the video and record the slide changes once. In the service, open the playback and the slides follow the video by themselves."
+        "shell_playback_help": "Paste the YouTube link, play the video and record the slide changes once. In the service, open the playback and the slides follow the video by themselves.",
+        "shell_add_bible": "Add Bible",
+        "shell_add_bible_hint": "Find Bibles online (API.Bible and YouVersion) or import a file"
     },
     "section_backgrounds": {
         "tab": "Backgrounds",

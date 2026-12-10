@@ -2,7 +2,7 @@
     // Library › Bíblia: book, chapter, verses (shift for a range), preview, verses per slide,
     // then add to the service or show now. Uses FreeShow's own scripture engine: it reads the
     // selection from `activeScripture` and the Bible from the scripture drawer's active tab.
-    import { activeProject, activeScripture, drawerTabsData, scriptures, scriptureSettings } from "../../../stores"
+    import { activePopup, activeProject, activeScripture, drawerTabsData, scriptures, scriptureSettings } from "../../../stores"
     import { createScriptureShow, loadJsonBible, playScripture, resolveScriptureReference } from "../../drawer/bible/scripture"
     import { t } from "../shell/shell"
     import { parseChapterVerses, ptBookNumber, toggleVerse, verseRanges } from "./library"
@@ -162,6 +162,7 @@
 {#if !bibleList.length}
     <div class="emptyState">
         <p>{t("no_bibles")}</p>
+        <button class="btn primary" on:click={() => activePopup.set("import_scripture")}>+ {t("add_bible")}</button>
     </div>
 {:else}
     <div class="body">
