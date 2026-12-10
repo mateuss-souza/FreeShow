@@ -45,6 +45,18 @@ jobs:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: gh release create "v$FORK_VERSION" --prerelease --target "$GITHUB_SHA" --title "$FORK_VERSION" --notes "Edge blend build $FORK_VERSION. Windows installer is the x64 exe, Mac test build is the x64 dmg (runs on Apple Silicon through Rosetta)."
 
+            # the Claude connector: a .mcpb that Claude Desktop installs with a double click (no dependencies to bundle)
+            - name: Pack and attach the Claude connector
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                  cd mcp/freeshow
+                  node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
+                  node --check server/index.js
+                  zip -r ../../freeshow-claude.mcpb manifest.json package.json server
+                  cd ../..
+                  gh release upload "v$FORK_VERSION" freeshow-claude.mcpb
+
     windows:
         needs: release
         runs-on: windows-2022

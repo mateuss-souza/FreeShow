@@ -257,7 +257,8 @@ async function receivedData(data: any = {}, log: (...msg: any[]) => void): Promi
     if (!data?.action) return log("Received message from client, but missing 'action' key.", true)
     log(`Received action ${String(data.action)}`)
 
-    const get = data.action.startsWith("get_")
+    // connector_ actions (Claude connector) answer too, so the caller learns ids and results
+    const get = data.action.startsWith("get_") || data.action.startsWith("connector_")
     if (get) data.returnId = uid(5)
 
     sendToMain(ToMain.API_TRIGGER2, data)

@@ -29,6 +29,7 @@ import { formatText } from "../show/formatTextEditor"
 import { getPlainEditorText } from "../show/getTextEditor"
 import { pauseTimeline, setTimelineTime, startTimeline, stopTimeline } from "../timeline/TimelinePlayback"
 import { runActionByName, runActionId, toggleAction } from "./actions"
+import { CONNECTOR_ACTIONS } from "./apiConnector"
 import { getActions, getOutput, getOutputGroupName, getOutputSlideText, getPlayingAudioData, getPlayingAudioDuration, getPlayingAudioTime, getPlayingPlaylist, getPlayingVideoDuration, getPlayingVideoState, getPlayingVideoTime, getPlaylists, getProject, getProjects, getShow, getShowLayout, getShows, getSlide, getVariable, getVariables } from "./apiGet"
 import {
     addGroup,
@@ -439,7 +440,10 @@ export const API_ACTIONS = {
     get_thumbnail: (data: API_media) => getThumbnail(data),
     get_slide_thumbnail: (data: API_slide_thumbnail) => getSlideThumbnail(data),
     get_pdf_thumbnails: (data: API_media) => getPDFThumbnails(data),
-    get_cleared: () => getClearedState()
+    get_cleared: () => getClearedState(),
+
+    // Claude connector (always answers; changes are undoable)
+    ...CONNECTOR_ACTIONS
 }
 
 /// RECEIVER / SENDER ///

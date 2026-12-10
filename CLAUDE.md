@@ -43,6 +43,12 @@ The band plays along to a YouTube video (audio only); lyrics come from FreeShow 
 - `src/electron/utils/updater.ts` pushes download status (`Main.UPDATE_STATUS`) to `src/frontend/components/main/UpdateStatusPanel.svelte` (bottom-right corner).
 - Every `Main` IPC channel needs an entry in `src/electron/IPC/responsesMain.ts`, even main-to-UI ones, or the production build fails.
 
+### Claude connector (MCP)
+- `mcp/freeshow/`: stdio MCP server with no dependencies (`server/index.js`) + `manifest.json` (MCPB 0.3). CI zips it as `freeshow-claude.mcpb` on every release; Claude Desktop installs it by opening the file.
+- It calls FreeShow's REST API (Settings › Connection › API, REST port 5506, optional password as Bearer). New actions `connector_*` in `src/frontend/components/actions/apiConnector.ts` (search, services, songs, status, undo/redo); main process `receivedData` answers `connector_*` like `get_*`.
+- Rule: library/service changes go through `history()` (undoable). Live tools reuse existing API actions and their descriptions tell Claude to act during a service only when the operator asks.
+- Not yet tried with Claude Desktop; tested against a fake API only.
+
 ### Windows title bar
 Manual window drag (`Main.WINDOW_DRAG`, `src/frontend/components/main/MenuBar.svelte`, `dragMainWindow` in `src/electron/index.ts`) because `-webkit-app-region: drag` swallowed clicks on the menu and window buttons.
 

@@ -1,0 +1,51 @@
+{
+    "manifest_version": "0.3",
+    "name": "freeshow",
+    "display_name": "FreeShow",
+    "version": "0.1.0",
+    "description": "Build services and run the screens in FreeShow from Claude. Changes to songs and services can be undone.",
+    "long_description": "Connects Claude to FreeShow through FreeShow's own API. Claude can search the song library, read and build services, create songs from lyrics, undo and redo, and, when the operator asks, show songs, change slides, clear the screens and start timers. In FreeShow, turn on Settings › Connection › API first.",
+    "author": { "name": "Mateus Silva Souza" },
+    "repository": { "type": "git", "url": "https://github.com/mateuss-souza/FreeShow" },
+    "license": "GPL-3.0",
+    "server": {
+        "type": "node",
+        "entry_point": "server/index.js",
+        "mcp_config": {
+            "command": "node",
+            "args": ["${__dirname}/server/index.js"],
+            "env": {
+                "FREESHOW_HOST": "${user_config.host}",
+                "FREESHOW_PORT": "${user_config.port}",
+                "FREESHOW_PASSWORD": "${user_config.password}"
+            }
+        }
+    },
+    "tools": [
+        { "name": "status", "description": "What FreeShow is showing and the open service" },
+        { "name": "search_songs", "description": "Search songs by title, lyrics or artist" },
+        { "name": "get_song_text", "description": "Read a song" },
+        { "name": "list_services", "description": "List services" },
+        { "name": "get_service", "description": "Read a service" },
+        { "name": "create_service", "description": "Create a service" },
+        { "name": "add_song_to_service", "description": "Add a song to a service" },
+        { "name": "remove_from_service", "description": "Remove an item from a service" },
+        { "name": "move_in_service", "description": "Reorder a service" },
+        { "name": "create_song", "description": "Create a song from lyrics" },
+        { "name": "undo", "description": "Undo the last change" },
+        { "name": "redo", "description": "Redo" },
+        { "name": "open_service", "description": "Open a service in FreeShow" },
+        { "name": "show_song", "description": "Show a song on the screens" },
+        { "name": "next_slide", "description": "Next slide" },
+        { "name": "previous_slide", "description": "Previous slide" },
+        { "name": "clear_screens", "description": "Clear the screens" },
+        { "name": "start_timer", "description": "Start a timer" },
+        { "name": "stop_timers", "description": "Stop timers" }
+    ],
+    "user_config": {
+        "host": { "type": "string", "title": "FreeShow computer", "description": "127.0.0.1 when FreeShow runs on this computer, or the church PC's address on the network", "default": "127.0.0.1", "required": false },
+        "port": { "type": "number", "title": "API REST port", "description": "FreeShow's API port + 1 (5506 by default)", "default": 5506, "required": false },
+        "password": { "type": "string", "title": "API password", "description": "Only if you set one in FreeShow's API settings", "sensitive": true, "required": false }
+    },
+    "compatibility": { "platforms": ["win32", "darwin"], "runtimes": { "node": ">=18.0.0" } }
+}

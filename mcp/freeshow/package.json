@@ -1,0 +1,7 @@
+{
+    "name": "freeshow-mcp",
+    "version": "0.1.0",
+    "private": true,
+    "type": "commonjs",
+    "description": "FreeShow connector for Claude (MCP)"
+}
