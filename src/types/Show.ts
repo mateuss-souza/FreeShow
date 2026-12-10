@@ -26,6 +26,8 @@ export interface Show {
     quickAccess?: any
     /** slide changes recorded against playback videos (one per video version) */
     playbackSyncs?: { [key: string]: PlaybackSync }
+    /** backgrounds per section of the song, per layout (show/sectionBackgrounds) */
+    sectionBackgrounds?: { [layoutId: string]: { groups: { [kind: string]: string }; lastChorus?: string } }
     reference?: {
         type: "calendar" | "scripture" | "lessons" | "canva" | "interaction"
         data: any

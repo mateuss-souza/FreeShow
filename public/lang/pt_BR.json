@@ -2035,5 +2035,14 @@
         "projectors_warn_size": "A tela do projetor 1 agora é",
         "projectors_use_display_size": "Usar o tamanho da tela",
         "projectors_open_setup": "Configurar projetores"
+    },
+    "section_backgrounds": {
+        "tab": "Fundos",
+        "tip": "Um fundo para cada parte da música. O fundo fica na tela até começar uma parte com outro.",
+        "no_groups": "Esta música não tem partes marcadas (verso, refrão…). Marque os grupos no editor primeiro.",
+        "last_chorus": "Último refrão",
+        "last_chorus_tip": "O grande momento: só o último refrão usa este.",
+        "order": "Ao longo da música",
+        "last": "último"
     }
 }

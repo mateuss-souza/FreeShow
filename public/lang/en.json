@@ -2070,5 +2070,14 @@
         "projectors_warn_size": "Projector 1's display is now",
         "projectors_use_display_size": "Use the display size",
         "projectors_open_setup": "Set up projectors"
+    },
+    "section_backgrounds": {
+        "tab": "Backgrounds",
+        "tip": "One background per part of the song. A background stays on screen until a part with another one starts.",
+        "no_groups": "This song has no parts marked (verse, chorus…). Mark the groups in the editor first.",
+        "last_chorus": "Last chorus",
+        "last_chorus_tip": "The big moment: only the last chorus gets this one.",
+        "order": "Through the song",
+        "last": "last"
     }
 }
