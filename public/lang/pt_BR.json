@@ -1932,7 +1932,7 @@
     "redesign": {
         "interface": "Interface",
         "interface_classic": "Clássica",
-        "interface_new": "Nova (em construção)",
+        "interface_new": "Nova",
         "search_button": "Pesquisar",
         "search_label": "Pesquisar músicas, letras, artistas e bandas",
         "search_in": "Pesquisar em",

@@ -1967,7 +1967,7 @@
     "redesign": {
         "interface": "Interface",
         "interface_classic": "Classic",
-        "interface_new": "New (in progress)",
+        "interface_new": "New",
         "search_button": "Search",
         "search_label": "Search songs, lyrics, artists and bands",
         "search_in": "Search in",
