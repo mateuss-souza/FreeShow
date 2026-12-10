@@ -119,6 +119,35 @@ export const DEFAULT_DICTIONARY = {
     context: {
         addToProject: "Add to project"
     },
+    redesign: {
+        shell_rundown: "Service order",
+        shell_no_service_open: "No service open",
+        shell_remote_full: "Full remote",
+        shell_live: "Live",
+        shell_empty_service: "This service is still empty",
+        shell_pick_item: "Pick an item of the service",
+        shell_on_screen: "On screen",
+        shell_next: "Next",
+        shell_previous: "Previous",
+        shell_take_control: "Take control",
+        shell_resume_following: "Follow the playback again",
+        shell_clear_text: "Clear text",
+        shell_clear_background: "Clear background",
+        shell_clear_overlays: "Clear overlays",
+        shell_stop_audio: "Stop audio",
+        shell_clear_all: "Clear all screens",
+        shell_pause: "Pause",
+        shell_start: "Start",
+        shell_tab_slides: "Slides",
+        shell_tab_service: "Service",
+        shell_tab_screen: "Screen",
+        shell_services_events: "Services and events",
+        shell_close: "Close",
+        shell_playback_ready: "Playback ready",
+        shell_playback_recording: "Recording the playback",
+        shell_playback_following: "Following the playback",
+        shell_playback_manual: "Manual control"
+    },
     error: {
         wrongPass: "Wrong password!",
         overLimit: "Maximum connections reached!"

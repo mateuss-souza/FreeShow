@@ -15,6 +15,15 @@ import { history, redo, undo } from "../helpers/history"
 import { showMetaCache } from "../redesign/search/metaStore"
 import { searchLibrary } from "../redesign/search/searchModel"
 import { getOutputGroupName, getOutputSlideText } from "./apiGet"
+import { activeShow, activeTimers, showsCache, timers } from "../../stores"
+import { _show } from "../helpers/shows"
+import { loadShows } from "../helpers/setShow"
+import { startTimerById } from "../helpers/timerTick"
+import { getCurrentTimerValue } from "../drawer/timers/timers"
+import { resumeFollowing, stopFollowing, syncClock, syncSession } from "../playback/playbackSync"
+import { liveSlide, openItem, showSlide } from "../redesign/shell/live"
+import { arrangement, kindOf, nextIndex, slideCards } from "../redesign/shell/rundownModel"
+import { pauseTimerById } from "./apiHelper"
 
 const plain = (parts: { text: string }[]) => parts.map((p) => p.text).join("")
 
@@ -139,7 +148,87 @@ function redoLast() {
     return { redone: lastChange() }
 }
 
+// PHONE REMOTE (RemoteShow "Ao vivo" page): one state call, a few small actions
+
+function remoteState() {
+    const all = get(outputs)
+    const out = liveSlide(all)
+    const projectId = get(activeProject) || ""
+    const project = get(projects)[projectId]
+    const items: any[] = project?.shows || []
+    const openIndex = get(activeShow)?.index ?? -1
+    const liveRow = !out?.id ? -1 : items[openIndex]?.id === out.id ? openIndex : items.findIndex((i) => i.id === out.id)
+
+    const openItem = openIndex >= 0 ? items[openIndex] : null
+    const show = openItem ? get(showsCache)[openItem.id] : null
+    const ref: any[] = show ? _show(openItem.id).layouts("active").ref()[0] || [] : []
+    const cards = slideCards(show, ref)
+    const layoutId = show?.settings?.activeLayout || ""
+    const liveIndex = out?.id && openItem && out.id === openItem.id && (!out.layout || out.layout === layoutId) ? (out.index ?? -1) : -1
+    const next = liveIndex >= 0 ? nextIndex(cards, liveIndex) : -1
+
+    const now = new Date()
+    const timerList = Object.entries(get(timers))
+        .filter(([, tm]) => tm && tm.type !== "clock")
+        .slice(0, 4)
+        .map(([id, tm]) => ({ id, name: tm.name, seconds: Math.round(getCurrentTimerValue(tm, { id }, now)), running: get(activeTimers).some((a) => a.id === id && !a.paused) }))
+
+    const session = get(syncSession)
+    const clockState = get(syncClock)
+
+    return {
+        service: project ? { id: projectId, name: project.name, items: items.map((item, index) => ({ index, id: item.id, name: itemName(item), kind: kindOf(item, get(showsCache)[item.id]) })) } : null,
+        liveRow,
+        open: openItem ? { index: openIndex, showId: openItem.id, name: itemName(openItem), kind: kindOf(openItem, show), slides: cards, chips: arrangement(cards, ref), live: liveIndex, next } : null,
+        live: out?.id ? { song: get(shows)[out.id]?.name || "", group: getOutputGroupName(), text: getOutputSlideText() } : null,
+        nextText: next >= 0 ? cards[next]?.text || "" : "",
+        timers: timerList,
+        playback: session && openItem && session.showId === openItem.id ? { mode: session.mode, time: clockState.time, duration: clockState.duration } : null
+    }
+}
+
+async function remoteOpen(data: { index: number }) {
+    const projectId = get(activeProject) || ""
+    const item = get(projects)[projectId]?.shows?.[data.index]
+    if (!item) return { error: "item not found" }
+    if ((item.type || "show") === "show") await loadShows([item.id])
+    openItem(projectId, data.index)
+    return remoteState()
+}
+
+async function remoteSlide(data: { index: number }) {
+    const index = get(activeShow)?.index ?? -1
+    const item = get(projects)[get(activeProject) || ""]?.shows?.[index]
+    if (!item) return { error: "no open song" }
+    await showSlide(item.id, data.index)
+    return remoteState()
+}
+
+function remoteTimer(data: { id: string; run: boolean }) {
+    if (data.run) startTimerById(data.id)
+    else pauseTimerById(data.id)
+    return remoteState()
+}
+
+function remotePlayback(data: { action: "take" | "resume" }) {
+    if (data.action === "take") stopFollowing()
+    else resumeFollowing()
+    return remoteState()
+}
+
+function remoteService(data: { id: string }) {
+    if (!get(projects)[data.id]) return { error: "service not found" }
+    activeProject.set(data.id)
+    return remoteState()
+}
+
 export const CONNECTOR_ACTIONS = {
+    connector_remote_state: remoteState,
+    connector_remote_open: remoteOpen,
+    connector_remote_slide: remoteSlide,
+    connector_remote_timer: remoteTimer,
+    connector_remote_playback: remotePlayback,
+    connector_remote_service: remoteService,
     connector_search: search,
     connector_list_services: listServices,
     connector_get_service: getService,

@@ -3,6 +3,8 @@
     import Error from "../common/components/Error.svelte"
     import Auth from "./components/Auth.svelte"
     import Main from "./components/Main.svelte"
+    import LiveRemote from "./components/live/LiveRemote.svelte"
+    import { remoteMode } from "./components/live/liveRemote"
     import { translate } from "./util/helpers"
     import { initSocket } from "./util/socket"
     import { dictionary, errors, isConnected, password } from "./util/stores"
@@ -15,8 +17,11 @@
 
 <Error errors={$errors} />
 
-{#if $isConnected}
+{#if $isConnected && $remoteMode === "live"}
+    <LiveRemote />
+{:else if $isConnected}
     <Main />
+    <button class="liveSwitch" on:click={() => remoteMode.set("live")}>{translate("redesign.shell_live", $dictionary) || "Live"}</button>
 {:else if $password.required}
     <Auth />
 {:else}
@@ -24,6 +29,24 @@
         {translate("remote.loading", $dictionary)}
     </Center>
 {/if}
+
+<style>
+    .liveSwitch {
+        position: fixed;
+        right: 12px;
+        bottom: 84px;
+        z-index: 100;
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: none;
+        background: #f5b544;
+        color: #241703;
+        font: inherit;
+        font-weight: 600;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+</style>
 
 <svelte:head>
     <style>

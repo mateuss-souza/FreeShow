@@ -2112,7 +2112,13 @@
         "shell_playback_ready": "Playback pronto",
         "shell_playback_recording": "Gravando o playback",
         "shell_playback_following": "Seguindo o playback",
-        "shell_playback_manual": "Controle manual"
+        "shell_playback_manual": "Controle manual",
+        "shell_remote_full": "Controle completo",
+        "shell_previous": "Anterior",
+        "shell_tab_slides": "Slides",
+        "shell_tab_service": "Culto",
+        "shell_tab_screen": "Tela",
+        "shell_close": "Fechar"
     },
     "section_backgrounds": {
         "tab": "Fundos",
@@ -2122,5 +2128,21 @@
         "last_chorus_tip": "O grande momento: só o último refrão usa este.",
         "order": "Ao longo da música",
         "last": "último"
+    },
+    "remote_access": {
+        "title": "Acesso de fora (Tailscale)",
+        "found": "Este computador está no Tailscale. Num celular, tablet ou computador com o Tailscale ligado na mesma conta, estes endereços funcionam de qualquer lugar:",
+        "remote": "Controle remoto (celular e tablet)",
+        "stage": "Telas de palco",
+        "claude": "Conector do Claude: \"FreeShow computer\"",
+        "remote_off": "O controle remoto (RemoteShow) está desligado. Ligue-o acima para usar de fora.",
+        "password_tip": "Coloque uma senha no RemoteShow antes de usar de fora.",
+        "none": "Para ajudar a equipe de qualquer lugar, use o Tailscale: ele liga os seus aparelhos numa rede privada, sem abrir portas no roteador.",
+        "step1": "Instale o Tailscale neste computador e entre com uma conta.",
+        "step2": "Instale o Tailscale no seu celular ou tablet e entre com a mesma conta.",
+        "step3": "Volte aqui e clique em Verificar de novo: os endereços aparecem com um QR code.",
+        "download": "Baixar o Tailscale",
+        "check_again": "Verificar de novo",
+        "no_ports": "Não abra portas no roteador para o FreeShow: o controle remoto não é criptografado e qualquer pessoa na internet poderia tentar entrar."
     }
 }

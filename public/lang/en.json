@@ -2147,7 +2147,13 @@
         "shell_playback_ready": "Playback ready",
         "shell_playback_recording": "Recording the playback",
         "shell_playback_following": "Following the playback",
-        "shell_playback_manual": "Manual control"
+        "shell_playback_manual": "Manual control",
+        "shell_remote_full": "Full remote",
+        "shell_previous": "Previous",
+        "shell_tab_slides": "Slides",
+        "shell_tab_service": "Service",
+        "shell_tab_screen": "Screen",
+        "shell_close": "Close"
     },
     "section_backgrounds": {
         "tab": "Backgrounds",
@@ -2157,5 +2163,21 @@
         "last_chorus_tip": "The big moment: only the last chorus gets this one.",
         "order": "Through the song",
         "last": "last"
+    },
+    "remote_access": {
+        "title": "Access from outside (Tailscale)",
+        "found": "This computer is on Tailscale. On a phone, tablet or computer with Tailscale on the same account, these addresses work from anywhere:",
+        "remote": "Remote control (phone and tablet)",
+        "stage": "Stage screens",
+        "claude": "Claude connector: \"FreeShow computer\"",
+        "remote_off": "The remote (RemoteShow) is off. Turn it on above to use it from outside.",
+        "password_tip": "Set a RemoteShow password before using it from outside.",
+        "none": "To help the team from anywhere, use Tailscale: it joins your devices in a private network, without opening ports on the router.",
+        "step1": "Install Tailscale on this computer and sign in.",
+        "step2": "Install Tailscale on your phone or tablet with the same account.",
+        "step3": "Come back and click Check again: the addresses show up with a QR code.",
+        "download": "Download Tailscale",
+        "check_again": "Check again",
+        "no_ports": "Don't open router ports for FreeShow: the remote isn't encrypted and anyone on the internet could try to get in."
     }
 }

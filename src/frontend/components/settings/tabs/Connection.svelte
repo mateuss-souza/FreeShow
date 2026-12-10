@@ -20,6 +20,7 @@
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import Tip from "../../main/Tip.svelte"
     import ListenSettings from "../../listen/ListenSettings.svelte"
+    import RemoteAccess from "../remoteAccess/RemoteAccess.svelte"
 
     let ip = "localhost"
 
@@ -281,6 +282,9 @@
 </InputRow>
 
 <!-- live church audio to phones in the room -->
+<Title label="remote_access.title" icon="connection" />
+<RemoteAccess />
+
 <Title label="listen.title" icon="volume" />
 <ListenSettings />
 

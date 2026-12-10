@@ -49,6 +49,10 @@ The band plays along to a YouTube video (audio only); lyrics come from FreeShow 
 - Rule: library/service changes go through `history()` (undoable). Live tools reuse existing API actions and their descriptions tell Claude to act during a service only when the operator asks.
 - Not yet tried with Claude Desktop; tested against a fake API only.
 
+### Phone remote and access from outside
+- RemoteShow (port 5510) opens on a new "Ao vivo" page by default (`src/server/remote/components/live/`; `remoteMode` in localStorage, "Controle completo" goes to the upstream remote, a floating pill comes back). It polls `API:connector_remote_state` every second and calls `connector_remote_open/slide/timer/playback/service` plus existing API actions (next/previous, clears). New dictionary keys must also be added to `src/server/remote/util/dictionary.ts` (the app only overwrites keys the remote already has).
+- Access from outside: Tailscale, no router ports. Settings › Connection › "Acesso de fora" (`settings/remoteAccess/`) shows the 100.64.0.0/10 address with a QR, or install steps.
+
 ### Windows title bar
 Manual window drag (`Main.WINDOW_DRAG`, `src/frontend/components/main/MenuBar.svelte`, `dragMainWindow` in `src/electron/index.ts`) because `-webkit-app-region: drag` swallowed clicks on the menu and window buttons.
 
