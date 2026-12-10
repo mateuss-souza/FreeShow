@@ -95,6 +95,10 @@ No readiness score or counters anywhere (the user saw no point in them).
 ## Design rules
 UI follows DESIGN.md (token contract, banned patterns, polish rules). Read it before any screen work.
 
+## Backlog (agreed, not started)
+
+- Visual generator (like Altar Loops): a "Visuais" tab in the library with a few high-quality generated looks (reeded-glass spectrum curtain, gold rays, textured gradient, particles, lines), sliders (bands, width, refraction, colours, speed) and "Surpreenda-me". The user's decision (2026-12-10): **render to video files, not real time** — the church PC has plenty of disk; render once at the wall's size (4941 × 1080) into a cache folder (temporary files are fine, with cleanup), then play them as normal media/backgrounds. Ties in with section backgrounds (a look per song part). Prototype in the design canvas first. After the library redesign.
+
 ## Pending
 
 - On-site tests: blend with the three projectors (grid, white, gray, black), Listen latency and sound quality on several phones, playback recording on the Mac and at church.
