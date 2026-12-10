@@ -23,6 +23,8 @@
     import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import MaterialToggleSwitch from "../../inputs/MaterialToggleSwitch.svelte"
     import BlendGroupSettings from "../BlendGroupSettings.svelte"
+    import T from "../../helpers/T.svelte"
+    import { projectorSetupOutput } from "../../redesign/projectors/projectorSetup"
 
     let outputsList: Output[] = []
     $: outputsList = sortObject(sortByName(keysToID($outputs)), "stageOutput")
@@ -391,6 +393,10 @@
 {#if currentOutput?.id && !currentOutput.invisible && !currentOutput.stageOutput}
     <!-- several projectors blended into one wide image -->
     <Title label="screen.blend_group" icon="screen" />
+
+    <MaterialButton variant="contained" style="width: 100%; margin-bottom: 10px;" icon="screen" on:click={() => projectorSetupOutput.set(currentOutput?.id || "_")}>
+        <p><T id="redesign.projectors_open_setup" /></p>
+    </MaterialButton>
 
     <BlendGroupSettings outputId={currentOutput.id} />
 {/if}
