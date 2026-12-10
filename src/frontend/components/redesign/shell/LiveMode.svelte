@@ -13,12 +13,11 @@
     import PreviewOutput from "../../output/preview/PreviewOutput.svelte"
     import { resumeFollowing, stopFollowing, syncClock, syncSession } from "../../playback/playbackSync"
     import { formatTime } from "../../playback/syncMath"
-    import { searchPaletteOpen } from "../search/searchActions"
     import Rundown from "./Rundown.svelte"
     import SlideGrid from "./SlideGrid.svelte"
     import { liveOutputId, liveSlide, openItem, showSlide } from "./live"
     import { arrangement, chipAt, kindOf, nextIndex, slideCards } from "./rundownModel"
-    import { setMode, t } from "./shell"
+    import { t } from "./shell"
 
     $: projectId = $activeProject || ""
     $: items = $projects[projectId]?.shows || []
@@ -111,6 +110,7 @@
 
             {#if kind === "song" || kind === "scripture"}
                 <SlideGrid {cards} live={liveIndex} {next} on:pick={(e) => pick(e.detail)} />
+                <p class="muted keys">{t("keys_hint")}</p>
             {:else}
                 <p class="muted">{t("not_a_song_live")}</p>
             {/if}
@@ -165,15 +165,7 @@
     </aside>
 </div>
 
-<footer class="footer">
-    <button class="searchBar" on:click={() => searchPaletteOpen.set(true)}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-        {t("search_library")}
-        <kbd>Ctrl F</kbd>
-    </button>
-    <span class="muted keys">{t("keys_hint")}</span>
-    <button class="btn" on:click={() => setMode("prepare")}>{t("back_to_prepare")}</button>
-</footer>
+
 
 <style>
     .live {
@@ -406,40 +398,7 @@
         outline: 2px solid var(--accent);
         outline-offset: 2px;
     }
-    .footer {
-        border-top: 1px solid var(--line);
-        padding: 8px 16px;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-    }
-    .searchBar {
-        flex: 0 1 420px;
-        min-height: 44px;
-        border-radius: 8px;
-        border: 1px solid var(--line);
-        background: var(--surface);
-        color: var(--text-2);
-        font: inherit;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 0 12px;
-        cursor: pointer;
-        text-align: left;
-    }
-    .searchBar:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-    }
-    kbd {
-        margin-left: auto;
-        font: inherit;
-        font-size: 12px;
-        color: var(--text-3);
-    }
     .keys {
-        flex: 1;
         font-size: 12px;
     }
     .emptyState {

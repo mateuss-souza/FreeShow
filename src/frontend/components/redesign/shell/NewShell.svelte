@@ -2,11 +2,13 @@
     // The new interface: header with Preparar / Ao vivo, then the mode. Drawn over the classic layout
     // (which stays mounted underneath). Tokens from DESIGN.md.
     import { onDestroy } from "svelte"
-    import { activePage, activeProfile, activeProject, dictionary, drawer, loaded, obsData, outputs, profiles, projects } from "../../../stores"
+    import { activePage, activeProfile, activeProject, dictionary, loaded, obsData, outputs, profiles, projects } from "../../../stores"
     import { searchPaletteOpen } from "../search/searchActions"
     import { newInterface } from "../interface"
     import LiveMode from "./LiveMode.svelte"
     import PrepareMode from "./PrepareMode.svelte"
+    import Library from "../library/Library.svelte"
+    import { libraryOpen } from "../library/library"
     import { clock } from "./rundownModel"
     import { backToNew, classicPeek, liveSince, openClassic, setMode, shellMode, t } from "./shell"
     import { liveSlide } from "./live"
@@ -22,37 +24,18 @@
     $: screens = Object.values($outputs).filter((o) => !o.stageOutput && !(o.blendGroup && o.blendGroup.index > 0))
     $: stages = Object.values($outputs).filter((o) => o.stageOutput)
 
-    // the classic library (drawer: songs, media, audio, overlays, Bible…) stays visible under the shell,
-    // so the shell ends where the drawer starts
-    let shellEl: HTMLElement
-    let bottomGap = 0
-    function measure() {
-        const main = shellEl?.parentElement
-        const drawerEl = document.querySelector("section.drawer") as HTMLElement | null
-        if (!main) return
-        const mainBottom = main.getBoundingClientRect().bottom
-        const gap = drawerEl ? Math.max(0, mainBottom - drawerEl.getBoundingClientRect().top) : 0
-        if (gap !== bottomGap) bottomGap = gap
-    }
-
     let now = Date.now()
-    const timer = setInterval(() => {
-        now = Date.now()
-        measure()
-    }, 1000)
+    const timer = setInterval(() => (now = Date.now()), 1000)
     onDestroy(() => clearInterval(timer))
-    $: if ($drawer) setTimeout(measure, 50)
 
     // the classic editor/settings return here with the floating button; leaving the new interface
     // in Settings turns it off, so the peek ends too
     $: if (!$newInterface && $classicPeek) classicPeek.set(false)
 </script>
 
-<svelte:window on:resize={measure} />
-
 {#if visible}
     {#key $dictionary}
-    <div class="shell" role="application" aria-label="FreeShow" bind:this={shellEl} style="bottom: {bottomGap}px;">
+    <div class="shell" role="application" aria-label="FreeShow">
         <header>
             <div class="brand">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8" /></svg>
@@ -97,10 +80,20 @@
             </button>
         </header>
 
-        {#if $shellMode === "live"}
-            <LiveMode />
-        {:else}
-            <PrepareMode />
+        <div class="modeArea">
+            {#if $shellMode === "live"}
+                <LiveMode />
+            {:else}
+                <PrepareMode />
+            {/if}
+        </div>
+
+        <Library />
+        {#if !$libraryOpen}
+            <button class="libraryBar" on:click={() => libraryOpen.set(true)}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+                {t("library")}
+            </button>
         {/if}
     </div>
     {/key}
@@ -149,6 +142,35 @@
     }
     .num {
         font-variant-numeric: tabular-nums;
+    }
+    .modeArea {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .libraryBar {
+        flex: none;
+        min-height: 44px;
+        border: none;
+        border-top: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--text-2);
+        font: inherit;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+    .libraryBar:hover {
+        color: var(--text);
+        background: var(--surface-2);
+    }
+    .libraryBar:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
     }
     .ellipsis {
         overflow: hidden;

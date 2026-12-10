@@ -1,0 +1,395 @@
+<script lang="ts">
+    // Library › Mídia and › Áudio: the media/audio folders FreeShow knows, their files, and a preview.
+    // Media: click selects, "Fundo agora" (or double click) puts it on the screens. Audio: play / stop.
+    // Both drag into the service order.
+    import { Main } from "../../../../types/IPC/Main"
+    import { requestMain } from "../../../IPC/main"
+    import { AudioPlayer } from "../../../audio/audioPlayer"
+    import { activeProject, audioFolders, media, mediaFolders, outputs, playingAudio, styles } from "../../../stores"
+    import { getAllActiveOutputs, setOutput } from "../../helpers/output"
+    import { getExtension, getFileName, getMediaStyle, getMediaType, isMediaExtension, loadThumbnail, removeExtension } from "../../helpers/media"
+    import { addProjectItem } from "../../../converters/project"
+    import SelectElem from "../../system/SelectElem.svelte"
+    import { t } from "../shell/shell"
+
+    export let kind: "media" | "audio" = "media"
+    export let query = ""
+
+    $: folderStore = kind === "audio" ? $audioFolders : $mediaFolders
+    $: folders = Object.entries(folderStore || {})
+        .filter(([, f]) => f?.path)
+        .map(([id, f]) => ({ id, name: f.name || getFileName(f.path || ""), path: f.path as string }))
+
+    let folderId = ""
+    $: if ((!folderId || !folders.find((f) => f.id === folderId)) && folders.length) folderId = folders[0].id
+    $: folder = folders.find((f) => f.id === folderId)
+
+    type FileItem = { path: string; name: string; type: string }
+    let files: FileItem[] = []
+    let request = 0
+    $: if (folder) readFolder(folder.path)
+    async function readFolder(path: string) {
+        const current = ++request
+        const data: any = await requestMain(Main.READ_FOLDER, { path, depth: 0 })
+        if (current !== request || !data) return
+        files = Object.values(data)
+            .filter((a: any) => a && !a.isFolder && isMediaExtension(getExtension(a.name || a.path), kind === "audio"))
+            .filter((a: any) => (kind === "audio" ? getMediaType(getExtension(a.name || a.path)) === "audio" : getMediaType(getExtension(a.name || a.path)) !== "audio"))
+            .map((a: any) => ({ path: a.path, name: removeExtension(a.name || getFileName(a.path)), type: getMediaType(getExtension(a.name || a.path)) }))
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+        counts = { ...counts, [folderId]: files.length }
+    }
+    let counts: { [id: string]: number } = {}
+
+    $: shown = query.trim() ? files.filter((f) => f.name.toLowerCase().includes(query.trim().toLowerCase())) : files
+
+    let selected = ""
+    $: if (!files.find((f) => f.path === selected)) selected = files[0]?.path || ""
+    $: selectedFile = files.find((f) => f.path === selected)
+
+    // thumbnails, loaded as the tiles appear
+    let thumbs: { [path: string]: string } = {}
+    $: if (kind === "media") shown.slice(0, 80).forEach((f) => loadThumb(f.path))
+    async function loadThumb(path: string) {
+        if (thumbs[path] !== undefined) return
+        thumbs[path] = ""
+        const thumb = await loadThumbnail(path)
+        thumbs = { ...thumbs, [path]: thumb || "" }
+    }
+
+    // MEDIA ACTIONS
+    $: onScreen = new Set(Object.values($outputs).map((o) => o?.out?.background?.path).filter(Boolean))
+    let loop = true
+    let muted = true
+    function backgroundNow(file: FileItem | undefined) {
+        if (!file) return
+        getAllActiveOutputs().forEach((output) => {
+            const style = getMediaStyle($media[file.path], $styles[output.style || ""])
+            setOutput("background", { path: file.path, type: file.type as any, loop, muted, startAt: 0, ...style }, false, output.id)
+        })
+    }
+    function addToService(file: FileItem | undefined) {
+        if (!file) return
+        addProjectItem({ id: file.path, name: file.name, type: file.type as any })
+    }
+
+    // AUDIO ACTIONS
+    $: playing = new Set(Object.keys($playingAudio || {}))
+    function togglePlay(file: FileItem) {
+        if (playing.has(file.path)) AudioPlayer.stop(file.path)
+        else AudioPlayer.start(file.path, { name: file.name })
+    }
+</script>
+
+{#if !folders.length}
+    <div class="emptyState"><p>{kind === "audio" ? t("no_audio_folders") : t("no_media_folders")}</p></div>
+{:else}
+    <div class="body">
+        <div class="folders">
+            {#each folders as f (f.id)}
+                <button class="folder" class:on={f.id === folderId} on:click={() => (folderId = f.id)}>
+                    <span class="ellipsis">{f.name}</span>
+                    {#if counts[f.id] !== undefined}<span class="faint num">{counts[f.id]}</span>{/if}
+                </button>
+            {/each}
+        </div>
+
+        {#if kind === "media"}
+            <div class="grid">
+                {#each shown as file (file.path)}
+                    <SelectElem id="media" data={{ name: file.name, path: file.path, type: file.type }} draggable>
+                        <button class="tile" class:sel={file.path === selected} class:live={onScreen.has(file.path)} on:click={() => (selected = file.path)} on:dblclick={() => backgroundNow(file)}>
+                            <span class="thumb">{#if thumbs[file.path]}<img src={thumbs[file.path]} alt="" loading="lazy" draggable="false" />{/if}</span>
+                            <span class="tileMeta">
+                                <span class="ellipsis">{file.name}</span>
+                                {#if onScreen.has(file.path)}<span class="liveTag">{t("on_screen")}</span>{/if}
+                            </span>
+                        </button>
+                    </SelectElem>
+                {:else}
+                    <p class="empty">{query ? t("no_results") : t("empty_folder")}</p>
+                {/each}
+            </div>
+        {:else}
+            <div class="audioList">
+                {#each shown as file (file.path)}
+                    <SelectElem id="audio" data={{ path: file.path, name: file.name }} draggable>
+                        <div class="audioRow" class:sel={file.path === selected}>
+                            <button class="play" aria-label={playing.has(file.path) ? t("stop") : t("play")} on:click={() => togglePlay(file)}>{playing.has(file.path) ? "■" : "▶"}</button>
+                            <button class="audioName" on:click={() => (selected = file.path)}>
+                                <span class="ellipsis">{file.name}</span>
+                                {#if playing.has(file.path)}<span class="liveTag">{t("playing")}</span>{/if}
+                            </button>
+                            <button class="iconBtn" aria-label={t("add_to_service")} title={t("add_to_service")} disabled={!$activeProject} on:click={() => addToService(file)}>+</button>
+                        </div>
+                    </SelectElem>
+                {:else}
+                    <p class="empty">{query ? t("no_results") : t("empty_folder")}</p>
+                {/each}
+            </div>
+        {/if}
+
+        {#if kind === "media"}
+            <section class="preview" aria-label={t("preview")}>
+                {#if selectedFile}
+                    <div class="bigThumb">{#if thumbs[selectedFile.path]}<img src={thumbs[selectedFile.path]} alt="" draggable="false" />{/if}</div>
+                    <div class="titles">
+                        <h3 class="ellipsis">{selectedFile.name}</h3>
+                        <span class="faint">{t("type_" + selectedFile.type)}</span>
+                    </div>
+                    {#if selectedFile.type === "video"}
+                        <div class="toggles">
+                            <button class="pill" aria-pressed={loop} class:on={loop} on:click={() => (loop = !loop)}>{t("loop")}</button>
+                            <button class="pill" aria-pressed={muted} class:on={muted} on:click={() => (muted = !muted)}>{t("muted")}</button>
+                        </div>
+                    {/if}
+                    <div class="actions">
+                        <button class="btn primary" on:click={() => backgroundNow(selectedFile)}>{t("background_now")}</button>
+                        <button class="btn" disabled={!$activeProject} on:click={() => addToService(selectedFile)}>{t("add_to_service")}</button>
+                    </div>
+                {:else}
+                    <p class="empty">{t("pick_media")}</p>
+                {/if}
+            </section>
+        {/if}
+    </div>
+{/if}
+
+<style>
+    .body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        gap: 16px;
+        padding: 0 16px 16px;
+    }
+    .folders {
+        width: 220px;
+        flex: none;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .folder {
+        min-height: 44px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        padding: 0 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+    .folder:hover {
+        background: var(--surface);
+    }
+    .folder.on {
+        background: var(--surface-2);
+        border-color: var(--line-strong);
+    }
+    .grid {
+        flex: 1;
+        min-width: 0;
+        overflow-y: auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 12px;
+        align-content: start;
+    }
+    /* tile radius 12 = thumb radius 8 + padding 4 */
+    .tile {
+        width: 100%;
+        padding: 4px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        display: flex;
+        flex-direction: column;
+        cursor: pointer;
+        text-align: left;
+    }
+    .tile.sel {
+        border: 2px solid var(--accent);
+        padding: 3px;
+    }
+    .tile.live {
+        border: 2px solid var(--live);
+        padding: 3px;
+    }
+    .thumb,
+    .bigThumb {
+        aspect-ratio: 16 / 9;
+        border-radius: 8px;
+        background-color: var(--wall);
+        display: block;
+        width: 100%;
+        overflow: hidden;
+    }
+    .thumb img,
+    .bigThumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .tileMeta {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 4px 4px;
+        font-size: 12px;
+        min-width: 0;
+    }
+    .liveTag {
+        color: var(--live-text);
+        font-weight: 600;
+        font-size: 12px;
+        flex: none;
+    }
+    .audioList {
+        flex: 1;
+        min-width: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .audioRow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        padding: 2px 4px;
+    }
+    .audioRow.sel {
+        background: var(--surface-2);
+        border-color: var(--line-strong);
+    }
+    .play,
+    .iconBtn {
+        width: 44px;
+        height: 44px;
+        flex: none;
+        border-radius: 8px;
+        border: none;
+        background: var(--surface-2);
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+    }
+    .iconBtn {
+        background: transparent;
+        font-size: 18px;
+        color: var(--text-2);
+    }
+    .iconBtn:disabled {
+        opacity: 0.35;
+        cursor: default;
+    }
+    .audioName {
+        flex: 1;
+        min-width: 0;
+        min-height: 44px;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        cursor: pointer;
+    }
+    .preview {
+        width: 340px;
+        flex: none;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-sizing: border-box;
+        overflow-y: auto;
+    }
+    .titles {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+    h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text);
+    }
+    .toggles {
+        display: flex;
+        gap: 8px;
+    }
+    .pill {
+        min-height: 36px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        background: transparent;
+        color: var(--text-2);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .pill.on {
+        border-color: var(--accent-line);
+        background: var(--accent-soft);
+        color: var(--accent);
+    }
+    .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: auto;
+    }
+    button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+    .faint {
+        color: var(--text-3);
+        font-size: 12px;
+    }
+    .num {
+        font-variant-numeric: tabular-nums;
+    }
+    .ellipsis {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+    }
+    .empty {
+        color: var(--text-2);
+        padding: 16px 12px;
+    }
+    .emptyState {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-2);
+        padding: 16px;
+        text-align: center;
+    }
+</style>
