@@ -2,7 +2,7 @@
     // The new interface: header with Preparar / Ao vivo, then the mode. Drawn over the classic layout
     // (which stays mounted underneath). Tokens from DESIGN.md.
     import { onDestroy } from "svelte"
-    import { activePage, activeProject, drawer, obsData, outputs, projects } from "../../../stores"
+    import { activePage, activeProfile, activeProject, dictionary, drawer, loaded, obsData, outputs, profiles, projects } from "../../../stores"
     import { searchPaletteOpen } from "../search/searchActions"
     import { newInterface } from "../interface"
     import LiveMode from "./LiveMode.svelte"
@@ -11,7 +11,9 @@
     import { backToNew, classicPeek, liveSince, openClassic, setMode, shellMode, t } from "./shell"
     import { liveSlide } from "./live"
 
-    $: visible = $newInterface && !$classicPeek
+    // wait for the app to load, and never cover the profile picker
+    $: choosingProfile = Object.keys($profiles).filter((a) => a !== "admin").length > 0 && $activeProfile === null
+    $: visible = $newInterface && !$classicPeek && $loaded && !choosingProfile
     $: if (visible && $activePage !== "show") activePage.set("show")
     $: serviceName = $projects[$activeProject || ""]?.name || ""
     $: onAir = !!liveSlide($outputs)
@@ -49,6 +51,7 @@
 <svelte:window on:resize={measure} />
 
 {#if visible}
+    {#key $dictionary}
     <div class="shell" role="application" aria-label="FreeShow" bind:this={shellEl} style="bottom: {bottomGap}px;">
         <header>
             <div class="brand">
@@ -100,6 +103,7 @@
             <PrepareMode />
         {/if}
     </div>
+    {/key}
 {:else if $newInterface && $classicPeek}
     <button class="backPill" on:click={backToNew}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
