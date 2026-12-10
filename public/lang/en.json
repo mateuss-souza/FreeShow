@@ -2220,7 +2220,12 @@
         "shell_new_song": "New song",
         "shell_import": "Import",
         "shell_import_hint": "Import songs from ProPresenter, EasyWorship, OpenLP, text and more",
-        "wall_template": "Wall text"
+        "wall_template": "Wall text",
+        "shell_delete_service": "Delete service",
+        "shell_delete_service_confirm": "Delete this service? Its songs stay in the library. Ctrl+Z undoes it.",
+        "shell_delete_song": "Delete",
+        "shell_delete_song_hint": "Delete the song from the library (Ctrl+Z undoes it)",
+        "shell_song_locked": "Locked song: unlock it in Classic to delete it"
     },
     "section_backgrounds": {
         "tab": "Backgrounds",

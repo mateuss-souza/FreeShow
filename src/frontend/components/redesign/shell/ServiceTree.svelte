@@ -3,7 +3,7 @@
     import { activeProject, folders, projects, projectTemplates } from "../../../stores"
     import { keysToID } from "../../helpers/array"
     import { buildTree, sortServices } from "./rundownModel"
-    import { createFromTemplate, createService, t } from "./shell"
+    import { createFromTemplate, createService, deleteService, t } from "./shell"
 
     let open = new Set<string>()
     // the folder of the open service starts open
@@ -45,11 +45,14 @@
         {#if recent.length}
             <h3>{t("recent")}</h3>
             {#each recent as p (p.id)}
-                <button class="node" class:selected={$activeProject === p.id} on:click={() => activeProject.set(p.id)}>
-                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
-                    <span class="label">{p.name}</span>
-                    <span class="meta num">{date(p.used || p.modified || p.created)}</span>
-                </button>
+                <div class="row" class:selected={$activeProject === p.id}>
+                    <button class="node" class:selected={$activeProject === p.id} on:click={() => activeProject.set(p.id)}>
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+                        <span class="label">{p.name}</span>
+                        <span class="meta num">{date(p.used || p.modified || p.created)}</span>
+                    </button>
+                    <button class="del" aria-label="{t('delete_service')}: {p.name}" title={t("delete_service")} on:click={() => deleteService(p.id)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg></button>
+                </div>
             {/each}
         {/if}
 
@@ -62,11 +65,14 @@
                     <span class="meta num">{node.count}</span>
                 </button>
             {:else}
-                <button class="node" class:selected={$activeProject === node.id} style="padding-left: {8 + node.depth * 16}px;" on:click={() => activeProject.set(node.id)}>
-                    <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
-                    <span class="label">{node.name}</span>
-                    <span class="meta num">{node.count}</span>
-                </button>
+                <div class="row" class:selected={$activeProject === node.id}>
+                    <button class="node" class:selected={$activeProject === node.id} style="padding-left: {8 + node.depth * 16}px;" on:click={() => activeProject.set(node.id)}>
+                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+                        <span class="label">{node.name}</span>
+                        <span class="meta num">{node.count}</span>
+                    </button>
+                    <button class="del" aria-label="{t('delete_service')}: {node.name}" title={t("delete_service")} on:click={() => deleteService(node.id)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg></button>
+                </div>
             {/if}
         {:else}
             <p class="empty">{t("no_services")}</p>
@@ -118,6 +124,41 @@
         display: flex;
         flex-direction: column;
         gap: 2px;
+    }
+    /* the delete button only takes room on the row you are on or point at */
+    .row {
+        display: flex;
+        align-items: center;
+    }
+    .row .node {
+        flex: 1;
+        min-width: 0;
+    }
+    .del {
+        display: none;
+        flex: none;
+        width: 36px;
+        height: 44px;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        color: var(--text-2);
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+    }
+    .row:hover .del,
+    .row:focus-within .del,
+    .row.selected .del {
+        display: flex;
+    }
+    .del:hover {
+        background: var(--live-soft, rgba(229, 72, 77, 0.15));
+        color: var(--live, #e5484d);
+    }
+    .del:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
     }
     .node {
         width: 100%;

@@ -2185,7 +2185,12 @@
         "shell_new_song": "Nova música",
         "shell_import": "Importar",
         "shell_import_hint": "Importar músicas do ProPresenter, EasyWorship, OpenLP, texto e outros",
-        "wall_template": "Texto da parede"
+        "wall_template": "Texto da parede",
+        "shell_delete_service": "Excluir culto",
+        "shell_delete_service_confirm": "Excluir este culto? As músicas continuam na biblioteca. Dá para desfazer com Ctrl+Z.",
+        "shell_delete_song": "Excluir",
+        "shell_delete_song_hint": "Excluir a música da biblioteca (dá para desfazer com Ctrl+Z)",
+        "shell_song_locked": "Música bloqueada: desbloqueie no modo clássico para excluir"
     },
     "section_backgrounds": {
         "tab": "Fundos",

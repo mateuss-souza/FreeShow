@@ -3,7 +3,9 @@
 // settings keep working; "Editar" and "Configurações" just peek into it.
 
 import { get, writable } from "svelte/store"
-import { activeEdit, activePage, activeProject, activeShow, projects, projectTemplates, settingsTab, folders } from "../../../stores"
+import { activeEdit, activePage, activePopup, activeProject, activeShow, projects, projectTemplates, selected, settingsTab, folders } from "../../../stores"
+import { confirmCustom } from "../../../utils/popup"
+import { deleteAction } from "../../helpers/clipboard"
 import { clone } from "../../helpers/array"
 import { history } from "../../helpers/history"
 import { uid } from "uid"
@@ -89,4 +91,22 @@ export function removeItem(projectId: string, index: number) {
     const items = clone(project.shows)
     items.splice(index, 1)
     history({ id: "UPDATE", newData: { key: "shows", data: items }, oldData: { id: projectId }, location: { page: "show", id: "project_key" } })
+}
+
+/** deletes a service after a confirmation; undoable (Ctrl+Z), like the classic project delete */
+export async function deleteService(projectId: string) {
+    const project = get(projects)[projectId]
+    if (!project) return
+    const ok = await confirmCustom(`${t("delete_service_confirm")}<br><b>${project.name}</b>`)
+    if (!ok) return
+    if (get(activeProject) === projectId) activeProject.set(null)
+    deleteAction({ id: "project", data: [{ id: projectId }] } as any)
+}
+
+/** deletes songs from the library with FreeShow's own confirmation (lists them; undoable) */
+export async function deleteSongs(showIds: string[]) {
+    const ids = showIds.filter(Boolean)
+    if (!ids.length) return
+    selected.set({ id: "show_drawer", data: ids.map((id) => ({ id })) } as any)
+    activePopup.set("delete_show")
 }

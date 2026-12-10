@@ -10,7 +10,7 @@
     import { showMetaCache } from "../search/metaStore"
     import { searchLibrary } from "../search/searchModel"
     import { arrangement, slideCards } from "../shell/rundownModel"
-    import { openClassic, t } from "../shell/shell"
+    import { deleteSongs, openClassic, t } from "../shell/shell"
     import { relativeDay } from "./library"
 
     export let query = ""
@@ -92,6 +92,7 @@
                 <button class="btn primary" disabled={!$activeProject} title={$activeProject ? "" : t("open_in_prepare")} on:click={() => addToService(selectedId)}>{t("add_to_service")}</button>
                 <button class="btn" on:click={() => startShow(selectedId)}>{t("show_now")}</button>
                 <button class="btn" on:click={() => edit(selectedId)}>{t("edit")}</button>
+                <button class="btn danger" disabled={!!$shows[selectedId]?.locked} title={$shows[selectedId]?.locked ? t("song_locked") : t("delete_song_hint")} on:click={() => deleteSongs([selectedId])}>{t("delete_song")}</button>
             </div>
         {:else}
             <p class="empty">{t("pick_song")}</p>
