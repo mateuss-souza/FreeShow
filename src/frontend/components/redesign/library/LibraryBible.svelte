@@ -63,6 +63,7 @@
             testament = book.number <= 39 ? "ot" : "nt"
             if (selectAllOnLoad) {
                 selectAllOnLoad = false
+                wholeChapter = true
                 verses = (chapter.verses || []).map((v) => v.number)
                 lastVerse = verses[verses.length - 1] ?? null
             }
@@ -78,13 +79,24 @@
         verses = []
         lastVerse = null
     }
+    // picking a chapter takes all its verses (one slide each, by "verses per slide");
+    // clicking a verse then narrows it down to that verse, shift extends from there
+    let wholeChapter = false
     function pickChapter(n: number) {
-        chapterNumber = n
         verses = []
         lastVerse = null
+        wholeChapter = true
+        if (n === chapterNumber && chapter?.number === n) {
+            verses = (chapter.verses || []).map((v) => v.number)
+            return
+        }
+        selectAllOnLoad = true
+        chapterNumber = n
     }
     function pickVerse(e: MouseEvent, n: number) {
-        verses = toggleVerse(verses, n, e.shiftKey, lastVerse)
+        if (wholeChapter && !e.shiftKey) verses = [n]
+        else verses = toggleVerse(verses, n, e.shiftKey, lastVerse)
+        wholeChapter = false
         lastVerse = n
     }
 
@@ -120,10 +132,12 @@
         chapterNumber = typed?.chapter || Number(found?.chapter) || 1
         verses = picked
         lastVerse = picked[picked.length - 1] ?? null
+        wholeChapter = false
         selectAllOnLoad = !picked.length
         // same chapter already loaded: nothing reloads, so take its verses now
         if (selectAllOnLoad && book?.number === n && chapter?.number === chapterNumber) {
             selectAllOnLoad = false
+            wholeChapter = true
             verses = (chapter.verses || []).map((v) => v.number)
             lastVerse = verses[verses.length - 1] ?? null
         }
