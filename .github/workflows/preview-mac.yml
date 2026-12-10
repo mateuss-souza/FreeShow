@@ -1,0 +1,60 @@
+name: Preview (Mac, no release)
+
+# A test build for checking new screens on the Mac before anything reaches the church:
+# pushes to preview/* build the Mac dmg only and keep it as a workflow artifact. No release, no blend.yml,
+# so installed copies (the church PC) are never offered this build.
+on:
+    push:
+        branches:
+            - "preview/**"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: preview-mac-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    mac:
+        runs-on: macos-15-intel
+        steps:
+            - name: Check out Git repository
+              uses: actions/checkout@v5
+
+            - name: Install Node.js and NPM
+              uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+
+            - name: Install Python 3.11
+              uses: actions/setup-python@v5
+              with:
+                  python-version: "3.11"
+
+            - name: Set preview version
+              shell: bash
+              run: |
+                  base=$(node -p "require('./package.json').version.split('-')[0]")
+                  version="$base-preview.${{ github.run_number }}"
+                  npm version "$version" --no-git-tag-version --allow-same-version
+                  echo "Building $version"
+
+            - name: Install dependencies
+              run: |
+                  npm ci
+                  npm i --no-save dmg-license
+
+            - name: Build app
+              run: npm run build
+
+            - name: Build disk image
+              run: npx electron-builder --mac dmg --x64 --config config/building/electron-builder.mac-dev.yaml --publish never
+
+            - name: Keep the disk image
+              uses: actions/upload-artifact@v4
+              with:
+                  name: freeshow-mac-preview
+                  path: dist/*.dmg
+                  retention-days: 7
