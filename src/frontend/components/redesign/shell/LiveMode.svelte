@@ -116,8 +116,8 @@
             {/if}
         {:else}
             <div class="emptyState">
-                <h2>{t("pick_item")}</h2>
-                <p class="muted">{t("live_hint")}</p>
+                <h2>{projectId ? t("pick_item") : t("no_service_open")}</h2>
+                <p class="muted">{projectId ? t("live_hint") : t("open_in_prepare")}</p>
             </div>
         {/if}
     </main>

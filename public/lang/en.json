@@ -2153,7 +2153,8 @@
         "shell_tab_slides": "Slides",
         "shell_tab_service": "Service",
         "shell_tab_screen": "Screen",
-        "shell_close": "Close"
+        "shell_close": "Close",
+        "shell_open_in_prepare": "Open a service in Prepare first."
     },
     "section_backgrounds": {
         "tab": "Backgrounds",

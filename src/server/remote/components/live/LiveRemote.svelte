@@ -71,8 +71,11 @@
                         </li>
                     {/each}
                 </ol>
-            {:else}
+            {:else if s?.service}
                 <p class="muted">{t("empty_service", "This service is still empty")}</p>
+            {:else}
+                <p class="muted">{t("open_in_prepare", "Open a service in Prepare first.")}</p>
+                <button class="btn" on:click={openPicker}>{t("services_events", "Services and events")}</button>
             {/if}
         </section>
 
@@ -228,9 +231,11 @@
         margin: 0;
         font-size: 20px;
         font-weight: 600;
+        color: var(--text);
     }
     p {
         margin: 0;
+        white-space: normal;
     }
     .muted {
         color: var(--text-2);

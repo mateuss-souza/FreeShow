@@ -2118,7 +2118,8 @@
         "shell_tab_slides": "Slides",
         "shell_tab_service": "Culto",
         "shell_tab_screen": "Tela",
-        "shell_close": "Fechar"
+        "shell_close": "Fechar",
+        "shell_open_in_prepare": "Abra um culto no Preparar primeiro."
     },
     "section_backgrounds": {
         "tab": "Fundos",

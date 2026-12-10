@@ -45,7 +45,7 @@
 
             <div class="service">
                 <span class="name ellipsis">{serviceName || t("no_service_open")}</span>
-                {#if $shellMode === "live" && $liveSince}
+                {#if $shellMode === "live" && $liveSince && onAir}
                     <span class="sub num">{t("live_for")} {clock(now - $liveSince)}</span>
                 {/if}
             </div>
@@ -240,6 +240,18 @@
         font: inherit;
         font-size: 12px;
         color: var(--text-3);
+    }
+
+    /* FreeShow's global CSS colours headings with the theme accent and cuts every <p> to one line */
+    .shell :global(h1),
+    .shell :global(h2),
+    .shell :global(h3) {
+        color: var(--text);
+    }
+    .shell :global(p) {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
     }
 
     /* shared buttons for the whole shell */

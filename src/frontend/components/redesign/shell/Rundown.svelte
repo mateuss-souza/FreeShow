@@ -4,7 +4,7 @@
     import { projects, shows, showsCache } from "../../../stores"
     import { searchPaletteOpen } from "../search/searchActions"
     import { KIND_BADGE, kindOf } from "./rundownModel"
-    import { moveItem, removeItem, t } from "./shell"
+    import { moveItem, removeItem, setMode, t } from "./shell"
 
     export let projectId: string
     export let selected = -1
@@ -41,7 +41,10 @@
     </div>
 
     {#if !project}
-        <p class="empty">{t("pick_service")}</p>
+        <p class="empty">{editable ? t("pick_service") : t("open_in_prepare")}</p>
+        {#if !editable}
+            <button class="btn" on:click={() => setMode("prepare")}>{t("prepare")}</button>
+        {/if}
     {:else if !items.length}
         <p class="empty">{t("empty_service")}</p>
         {#if editable}
