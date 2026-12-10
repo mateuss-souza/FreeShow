@@ -14,6 +14,7 @@
     import PlaybackSyncPlayer from "./components/playback/PlaybackSyncPlayer.svelte"
     import SearchPalette from "./components/redesign/search/SearchPalette.svelte"
     import ProjectorSetup from "./components/redesign/projectors/ProjectorSetup.svelte"
+    import NewShell from "./components/redesign/shell/NewShell.svelte"
     import MenuBar from "./components/main/MenuBar.svelte"
     import Popup from "./components/main/Popup.svelte"
     import ProfileSelector from "./components/main/ProfileSelector.svelte"
@@ -101,6 +102,8 @@
             <ProgressPanel />
 
             <MainLayout />
+            <!-- Interface: Nova (drawn over the classic layout, which stays mounted) -->
+            <NewShell />
 
             {#if ready && Object.keys($profiles).filter((a) => a !== "admin").length && $activeProfile === null}
                 <ProfileSelector />
@@ -116,6 +119,7 @@
 <style>
     main {
         height: 100%;
+        position: relative;
     }
     main:not(.background) {
         background-color: var(--primary);
