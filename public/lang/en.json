@@ -116,7 +116,9 @@
         "changes": "What's new",
         "fork_update_install": "Download update (installs when FreeShow closes)",
         "fork_update_manual": "Open the releases page",
-        "fork_update_downloading": "Downloading the update. It installs the next time you close FreeShow."
+        "fork_update_downloading": "Downloading the update. It installs the next time you close FreeShow.",
+        "fork_update_mac": "Download the Mac installer",
+        "fork_update_mac_tip": "Open the downloaded file and drag FreeShow to Applications, replacing the old one. The Mac build can't update itself because it isn't signed by Apple."
     },
     "tooltip": {
         "project": "Create a new project where you can add and arrange shows.",

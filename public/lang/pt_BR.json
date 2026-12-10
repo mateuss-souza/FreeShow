@@ -115,7 +115,9 @@
         "changes": "Novidades",
         "fork_update_install": "Baixar atualização (instala ao fechar o FreeShow)",
         "fork_update_manual": "Abrir a página de versões",
-        "fork_update_downloading": "Baixando a atualização. Ela será instalada na próxima vez que você fechar o FreeShow."
+        "fork_update_downloading": "Baixando a atualização. Ela será instalada na próxima vez que você fechar o FreeShow.",
+        "fork_update_mac": "Baixar o instalador para Mac",
+        "fork_update_mac_tip": "Abra o arquivo baixado e arraste o FreeShow para Aplicativos, substituindo o antigo. A versão de Mac não se atualiza sozinha porque não é assinada pela Apple."
     },
     "tooltip": {
         "project": "Cria um novo projeto onde você pode adicionar e organizar Shows.",

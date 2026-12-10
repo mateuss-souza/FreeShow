@@ -39,6 +39,9 @@ function listenForUpdates() {
 
 export default async function checkForUpdates() {
     if (!isProd) return
+    // the fork's Mac build is ad-hoc signed: macOS refuses an unsigned update, so the update popup
+    // sends Mac users to the installer instead (and this would only end in an error)
+    if (process.platform === "darwin") return
 
     listenForUpdates()
     try {

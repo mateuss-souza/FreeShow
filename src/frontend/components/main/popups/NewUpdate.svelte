@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Main } from "../../../../types/IPC/Main"
     import { sendMain } from "../../../IPC/main"
-    import { activePopup, popupData, special } from "../../../stores"
+    import { activePopup, os, popupData, special } from "../../../stores"
     import T from "../../helpers/T.svelte"
     import HRule from "../../input/HRule.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -14,7 +14,18 @@
     let changelog = ($popupData.changelog || "").replaceAll("\r\n", "<br>").replaceAll("-", "•")
 
     // downloads in the background and installs when FreeShow is closed, so a running service is never interrupted
+    // the Mac build isn't signed by Apple, so it can't replace itself: the browser downloads the installer instead
+    $: isMac = $os.platform === "darwin"
+    const macInstaller: string = $popupData.macInstaller || ""
+
     function download() {
+        if (isMac) {
+            sendMain(Main.URL, macInstaller || FORK_RELEASES_URL)
+            activePopup.set(null)
+            popupData.set({})
+            return
+        }
+
         sendMain(Main.AUTO_UPDATE)
         newToast("about.fork_update_downloading")
 
@@ -23,7 +34,7 @@
     }
 </script>
 
-{#if $special.autoUpdates}
+{#if $special.autoUpdates && !isMac}
     <div class="auto_update">
         <T id="about.download_auto" />
     </div>
@@ -32,8 +43,11 @@
 {/if}
 
 <MaterialButton variant="contained" icon="download" on:click={download}>
-    <T id="about.fork_update_install" />
+    <T id={isMac ? "about.fork_update_mac" : "about.fork_update_install"} />
 </MaterialButton>
+{#if isMac}
+    <p class="macTip"><T id="about.fork_update_mac_tip" /></p>
+{/if}
 <MaterialButton variant="text" small on:click={() => sendMain(Main.URL, FORK_RELEASES_URL)}>
     <T id="about.fork_update_manual" />
 </MaterialButton>
@@ -47,6 +61,13 @@
     .auto_update {
         max-width: 650px;
         font-size: 0.9em;
+    }
+
+    .macTip {
+        font-size: 0.9em;
+        opacity: 0.8;
+        margin: 4px 0;
+        max-width: 650px;
     }
 
     .changelog {
