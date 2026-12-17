@@ -74,7 +74,7 @@
         {:else}
             <div class="masked" style="-webkit-mask-image: url({maskUrl}); mask-image: url({maskUrl});">
                 <div class="canvas" style={contentStyle}>
-                    <Output {outputId} style={getStyleResolution(canvas, canvas.width, canvas.height, "fit")} />
+                    <Output {outputId} style={getStyleResolution(canvas, canvas.width, canvas.height, "fit")} ignoreCropping />
                 </div>
             </div>
             {#if liftUrl}

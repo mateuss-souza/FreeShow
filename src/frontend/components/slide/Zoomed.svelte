@@ -58,7 +58,7 @@
     export let aspectRatio = true
     export let hideOverflow = true
     export let customZoom = 1
-    export let cropping: Cropping | undefined = { top: 0, right: 0, bottom: 0, left: 0 }
+    export let cropping: Cropping | null | undefined = { top: 0, right: 0, bottom: 0, left: 0 }
     export let styleIdOverride = ""
     export let resolution: Resolution = getResolution(null, { $outputs, $styles }, false, outputId, styleIdOverride)
     $: if (!isStage) resolution = getResolution(resolution, { $outputs, $styles }, false, outputId, styleIdOverride)

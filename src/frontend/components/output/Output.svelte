@@ -35,6 +35,9 @@
     export let preview = false
     export let styleIdOverride = ""
     export let outOverride: OutData | null = null
+    // a blend group lays the slide out on its own wide canvas: the letterbox Zoomed works out from this
+    // output's own window (one projector, 16:9) would push the slide down and cut its bottom (fork)
+    export let ignoreCropping = false
 
     $: currentOutput = $outputs[outputId] || $allOutputs[outputId] || {}
 
@@ -327,7 +330,7 @@
         }
     }
 
-    $: cropping = currentOutput?.cropping || currentStyle?.cropping
+    $: cropping = ignoreCropping ? null : currentOutput?.cropping || currentStyle?.cropping
 
     // values
     // a composited layer is drawn under the captured page, so it goes transparent; a mirror never does
