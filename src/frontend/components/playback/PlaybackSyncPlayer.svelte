@@ -11,6 +11,8 @@
     import { closeSession, onPlayerTime, recordingEvents, registerPlayer, resumeFollowing, startFollowing, startRecording, stopFollowing, stopRecording, syncClock, syncSession } from "./playbackSync"
     import { formatTime } from "./syncMath"
     import PlaybackTimeline from "./PlaybackTimeline.svelte"
+    import { nextSong, onVideoEnded, onVideoError, previousSong, setlistRun, stopSetlist } from "./setlistPlayer"
+    import { projects } from "../../stores"
 
     // audio comes from this player (the computer's sound output): no autoplay, the operator starts it
     const options = { playerVars: { autoplay: 0, fs: 0, rel: 0, controls: 1, modestbranding: 1 } }
@@ -37,6 +39,8 @@
 
     function onEnd() {
         if ($syncSession?.mode === "recording") stopRecording()
+        // playing a setlist: the next song starts
+        onVideoEnded()
     }
 
     onDestroy(() => {
@@ -54,6 +58,8 @@
     $: sync = session ? $showsCache[session.showId]?.playbackSyncs?.[session.syncId] : null
     $: showName = session ? $showsCache[session.showId]?.name || "" : ""
     $: count = session?.mode === "recording" ? $recordingEvents.length : sync?.events?.length || 0
+    $: run = $setlistRun
+    $: runTotal = run ? ($projects[run.projectId]?.shows || []).length : 0
 </script>
 
 {#if session}
@@ -78,9 +84,24 @@
             </MaterialButton>
         </header>
 
+        {#if run}
+            <div class="setlist">
+                <span class="setlistLabel"><T id="playback_sync.setlist" /> · {run.index + 1}/{runTotal}</span>
+                <MaterialButton title="playback_sync.setlist_previous" on:click={previousSong}>
+                    <Icon id="previous" size={1} white />
+                </MaterialButton>
+                <MaterialButton title="playback_sync.setlist_next" on:click={nextSong}>
+                    <Icon id="next" size={1} white />
+                </MaterialButton>
+                <MaterialButton title="playback_sync.setlist_stop" on:click={stopSetlist}>
+                    <Icon id="stop" size={1} white />
+                </MaterialButton>
+            </div>
+        {/if}
+
         <div class="video" class:collapsed>
             {#key session.videoId}
-                <YouTubePlayer videoId={session.videoId} {options} on:ready={onReady} on:end={onEnd} />
+                <YouTubePlayer videoId={session.videoId} {options} on:ready={onReady} on:end={onEnd} on:error={onVideoError} />
             {/key}
         </div>
 
@@ -208,6 +229,20 @@
         50% {
             opacity: 0.2;
         }
+    }
+    .setlist {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background-color: var(--primary-darkest);
+        font-size: 0.85em;
+    }
+    .setlistLabel {
+        flex: 1;
+        font-weight: 600;
+        color: #f5b544;
     }
     .video {
         width: 356px;

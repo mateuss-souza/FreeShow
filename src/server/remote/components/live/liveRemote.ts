@@ -4,7 +4,9 @@ import { receiver } from "../../util/receiver"
 import { send } from "../../util/socket"
 
 export interface RemoteState {
-    service: { id: string; name: string; items: { index: number; id: string; name: string; kind: string }[] } | null
+    service: { id: string; name: string; items: { index: number; id: string; name: string; kind: string; recording?: boolean }[] } | null
+    /** the service playing its playback recordings in a row */
+    setlist?: { index: number; song: string; loading: boolean; playing: boolean; time: number; duration: number; mode: string } | null
     liveRow: number
     open: {
         index: number
@@ -47,6 +49,7 @@ const handlers: { [key: string]: (data: any) => void } = {
     "API:connector_remote_timer": setState,
     "API:connector_remote_playback": setState,
     "API:connector_remote_service": setState,
+    "API:connector_remote_setlist": setState,
     "API:connector_list_services": (data: any) => services.set(data?.services || [])
 }
 Object.assign(receiver as any, handlers)
@@ -56,6 +59,7 @@ export const openItem = (index: number) => send("API:connector_remote_open", { i
 export const showSlide = (index: number) => send("API:connector_remote_slide", { index })
 export const runTimer = (id: string, run: boolean) => send("API:connector_remote_timer", { id, run })
 export const playback = (action: "take" | "resume") => send("API:connector_remote_playback", { action })
+export const setlist = (action: "play" | "pause" | "resume" | "next" | "previous" | "stop", index?: number) => send("API:connector_remote_setlist", { action, index })
 export const pickService = (id: string) => send("API:connector_remote_service", { id })
 export const loadServices = () => send("API:connector_list_services")
 

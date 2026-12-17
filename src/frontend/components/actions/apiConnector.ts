@@ -21,6 +21,7 @@ import { loadShows } from "../helpers/setShow"
 import { startTimerById } from "../helpers/timerTick"
 import { getCurrentTimerValue } from "../drawer/timers/timers"
 import { resumeFollowing, stopFollowing, syncClock, syncSession } from "../playback/playbackSync"
+import { itemRecording, loadServiceSongs, nextSong, pauseSetlist, playSetlist, previousSong, resumeSetlist, setlistRun, stopSetlist } from "../playback/setlistPlayer"
 import { liveSlide, openItem, showSlide } from "../redesign/shell/live"
 import { arrangement, kindOf, nextIndex, slideCards } from "../redesign/shell/rundownModel"
 import { pauseTimerById } from "./apiHelper"
@@ -150,6 +151,8 @@ function redoLast() {
 
 // PHONE REMOTE (RemoteShow "Ao vivo" page): one state call, a few small actions
 
+const loadedServices = new Set<string>()
+
 function remoteState() {
     const all = get(outputs)
     const out = liveSlide(all)
@@ -176,8 +179,20 @@ function remoteState() {
     const session = get(syncSession)
     const clockState = get(syncClock)
 
+    // the service's songs are loaded once, so the phone knows which have a playback recording
+    if (project && !loadedServices.has(projectId)) {
+        loadedServices.add(projectId)
+        loadServiceSongs(projectId)
+    }
+    const run = get(setlistRun)
+    const setlist =
+        run && run.projectId === projectId
+            ? { index: run.index, song: itemName(items[run.index] || { id: "" }), loading: run.loading, playing: clockState.playing, time: clockState.time, duration: clockState.duration, mode: session?.mode || "" }
+            : null
+
     return {
-        service: project ? { id: projectId, name: project.name, items: items.map((item, index) => ({ index, id: item.id, name: itemName(item), kind: kindOf(item, get(showsCache)[item.id]) })) } : null,
+        service: project ? { id: projectId, name: project.name, items: items.map((item, index) => ({ index, id: item.id, name: itemName(item), kind: kindOf(item, get(showsCache)[item.id]), recording: !!itemRecording(item) })) } : null,
+        setlist,
         liveRow,
         open: openItem ? { index: openIndex, showId: openItem.id, name: itemName(openItem), kind: kindOf(openItem, show), slides: cards, chips: arrangement(cards, ref), live: liveIndex, next } : null,
         live: out?.id ? { song: get(shows)[out.id]?.name || "", group: getOutputGroupName(), text: getOutputSlideText() } : null,
@@ -216,6 +231,19 @@ function remotePlayback(data: { action: "take" | "resume" }) {
     return remoteState()
 }
 
+// SETLIST: play the open service's playback recordings in a row
+async function remoteSetlist(data: { action: "play" | "pause" | "resume" | "next" | "previous" | "stop"; index?: number }) {
+    if (data.action === "play") {
+        const ok = await playSetlist(get(activeProject) || "", data.index, get(activeShow)?.index ?? -1)
+        if (!ok) return { error: "no song with a playback recording" }
+    } else if (data.action === "pause") pauseSetlist()
+    else if (data.action === "resume") resumeSetlist()
+    else if (data.action === "next") nextSong()
+    else if (data.action === "previous") previousSong()
+    else if (data.action === "stop") stopSetlist()
+    return remoteState()
+}
+
 function remoteService(data: { id: string }) {
     if (!get(projects)[data.id]) return { error: "service not found" }
     activeProject.set(data.id)
@@ -229,6 +257,7 @@ export const CONNECTOR_ACTIONS = {
     connector_remote_timer: remoteTimer,
     connector_remote_playback: remotePlayback,
     connector_remote_service: remoteService,
+    connector_remote_setlist: remoteSetlist,
     connector_search: search,
     connector_list_services: listServices,
     connector_get_service: getService,

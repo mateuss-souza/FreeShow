@@ -160,3 +160,23 @@ describe("following the video", () => {
         expect(fake.cleared).toBe(1)
     })
 })
+
+describe("setlist start", () => {
+    it("starts following as soon as the new song's player is ready", () => {
+        const id = engine.createSync(SHOW, "Original", "https://youtu.be/dQw4w9WgXcQ", "dQw4w9WgXcQ")
+        engine.updateSync(SHOW, id, { events: [{ t: 0, index: 0, layout: "L" }] })
+        const played: string[] = []
+        engine.openSession(SHOW, id, true)
+        expect(get(engine.syncSession)?.mode).toBe("ready")
+        engine.registerPlayer({ playVideo: () => played.push("play"), pauseVideo: () => {}, seekTo: () => {} })
+        expect(get(engine.syncSession)?.mode).toBe("following")
+        expect(played).toEqual(["play"])
+    })
+
+    it("a normal open waits for the operator", () => {
+        const id = engine.createSync(SHOW, "Original", "https://youtu.be/dQw4w9WgXcQ", "dQw4w9WgXcQ")
+        engine.openSession(SHOW, id)
+        engine.registerPlayer({ playVideo: () => {}, pauseVideo: () => {}, seekTo: () => {} })
+        expect(get(engine.syncSession)?.mode).toBe("ready")
+    })
+})

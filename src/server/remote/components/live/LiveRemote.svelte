@@ -5,7 +5,7 @@
     import { onDestroy, onMount } from "svelte"
     import { translate } from "../../util/helpers"
     import { dictionary } from "../../util/stores"
-    import { api, formatSeconds, loadServices, openItem, pickService, playback, refresh, remoteMode, remoteState, runTimer, services, showSlide } from "./liveRemote"
+    import { api, formatSeconds, loadServices, openItem, pickService, playback, refresh, remoteMode, remoteState, runTimer, services, setlist, showSlide } from "./liveRemote"
 
     const t = (key: string, fallback: string) => translate("redesign.shell_" + key, $dictionary, fallback)
 
@@ -18,6 +18,8 @@
 
     $: s = $remoteState
     $: open = s?.open || null
+    $: playableCount = s?.service?.items.filter((i) => i.recording).length || 0
+    $: run = s?.setlist || null
 
     function choose(index: number) {
         openItem(index)
@@ -57,6 +59,34 @@
         <button class="link" on:click={() => remoteMode.set("full")}>{t("remote_full", "Full remote")}</button>
     </header>
 
+    <!-- setlist: the whole service plays its YouTube playbacks in a row, slides following each video -->
+    {#if run}
+        <section class="setlist on" aria-label={t("setlist", "Setlist")}>
+            <div class="setlistInfo">
+                <span class="tag liveText">{t("setlist", "Setlist")} · {run.index + 1}/{s?.service?.items.length || 0}</span>
+                <span class="setlistSong">{run.song}</span>
+                <span class="muted small">
+                    {#if run.loading}{t("setlist_loading", "Loading the video…")}{:else}{formatSeconds(run.time)} / {formatSeconds(run.duration)}{#if run.mode === "manual"} · {t("playback_manual", "Manual control")}{/if}{/if}
+                </span>
+            </div>
+            <div class="setlistButtons">
+                <button class="round" aria-label={t("previous", "Previous")} on:click={() => setlist("previous")}>⏮</button>
+                {#if run.playing}
+                    <button class="round main" aria-label={t("pause", "Pause")} on:click={() => setlist("pause")}>❚❚</button>
+                {:else}
+                    <button class="round main" aria-label={t("setlist_resume", "Play")} on:click={() => setlist("resume")}>▶</button>
+                {/if}
+                <button class="round" aria-label={t("setlist_next_song", "Next song")} on:click={() => setlist("next")}>⏭</button>
+                <button class="round danger" aria-label={t("setlist_stop", "Stop the setlist")} on:click={() => setlist("stop")}>■</button>
+            </div>
+        </section>
+    {:else if playableCount}
+        <section class="setlist">
+            <button class="btn primary wide" on:click={() => setlist("play")}>▶ {t("setlist_play", "Play the setlist")}</button>
+            <span class="muted small">{playableCount} {t("setlist_with_recording", "songs with a YouTube recording")}</span>
+        </section>
+    {/if}
+
     <div class="body">
         <!-- service (tablet: always visible; phone: a tab) -->
         <section class="pane servicePane" class:show={tab === "service"} aria-label={t("rundown", "Service order")}>
@@ -64,10 +94,16 @@
                 <ol class="items">
                     {#each s.service.items as item (item.index)}
                         <li>
-                            <button class="item" class:live={s.liveRow === item.index} class:open={open?.index === item.index} on:click={() => choose(item.index)}>
-                                <span class="itemName">{item.name}</span>
-                                {#if s.liveRow === item.index}<span class="state liveText">{t("live", "Live")}</span>{/if}
-                            </button>
+                            <div class="itemRow">
+                                <button class="item" class:live={s.liveRow === item.index} class:open={open?.index === item.index} on:click={() => choose(item.index)}>
+                                    <span class="itemName">{item.name}</span>
+                                    {#if run?.index === item.index}<span class="state liveText">{t("setlist_playing", "Playing")}</span>
+                                    {:else if s.liveRow === item.index}<span class="state liveText">{t("live", "Live")}</span>{/if}
+                                </button>
+                                {#if item.recording}
+                                    <button class="round" aria-label={t("setlist_play_from_here", "Play the setlist from here")} title={t("setlist_play_from_here", "Play the setlist from here")} on:click={() => setlist("play", item.index)}>▶</button>
+                                {/if}
+                            </div>
                         </li>
                     {/each}
                 </ol>
@@ -496,6 +532,74 @@
         border-radius: 8px;
         border: none;
         background: var(--surface-2);
+    }
+
+    /* setlist bar (above the panes, visible on every tab) */
+    .setlist {
+        margin: 8px 12px 0;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .setlist.on {
+        border-color: var(--live-line);
+        background: var(--live-soft);
+    }
+    .setlistInfo {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+    .setlistSong {
+        font-size: 18px;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .setlistButtons {
+        display: grid;
+        grid-template-columns: 1fr 1.6fr 1fr 1fr;
+        gap: 8px;
+    }
+    .setlistButtons .round {
+        width: auto;
+        height: 56px;
+        font-size: 20px;
+    }
+    .round.main {
+        background: var(--accent);
+        color: var(--accent-ink);
+    }
+    .round.danger {
+        background: var(--live-soft);
+        color: var(--live-text);
+        border: 1px solid var(--live-line);
+    }
+    .btn.primary {
+        border: none;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 600;
+        font-size: 18px;
+        min-height: 56px;
+    }
+    .setlist .wide {
+        width: 100%;
+    }
+    .itemRow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .itemRow .round {
+        flex-shrink: 0;
+        height: 56px;
     }
 
     footer {

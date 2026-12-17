@@ -13,6 +13,7 @@
     import PreviewOutput from "../../output/preview/PreviewOutput.svelte"
     import { openSession, resumeFollowing, stopFollowing, syncClock, syncSession } from "../../playback/playbackSync"
     import { formatTime } from "../../playback/syncMath"
+    import { itemRecording, playSetlist, setItemRecording, setlistRun } from "../../playback/setlistPlayer"
     import Rundown from "./Rundown.svelte"
     import SlideGrid from "./SlideGrid.svelte"
     import { liveOutputId, liveSlide, openItem, showSlide } from "./live"
@@ -53,6 +54,8 @@
     $: playback = $syncSession && $syncSession.showId === showId ? $syncSession : null
     // recordings this song has, to open one when none is playing
     $: recordings = Object.entries(($showsCache[showId] as any)?.playbackSyncs || {}).map(([id, s]: [string, any]) => ({ id, name: s.name || "YouTube" }))
+    // the recording this item plays in the setlist (re-read when the song or the service changes)
+    $: setlistChoice = $showsCache && $projects && item ? itemRecording(item as any) : null
 
     // TIMERS
     let now = new Date()
@@ -117,6 +120,19 @@
                     {#each recordings as rec (rec.id)}
                         <button class="btn" on:click={() => openSession(showId, rec.id)}>▶ {rec.name}</button>
                     {/each}
+                    {#if setlistChoice && !$setlistRun}
+                        <button class="btn primary" on:click={() => playSetlist(projectId, selected)}>{t("setlist_play_from_here")}</button>
+                    {/if}
+                    {#if recordings.length > 1}
+                        <label class="muted setlistPick">
+                            {t("setlist_version")}
+                            <select value={setlistChoice || ""} on:change={(e) => setItemRecording(projectId, selected, e.currentTarget.value)}>
+                                {#each recordings as rec (rec.id)}
+                                    <option value={rec.id}>{rec.name}</option>
+                                {/each}
+                            </select>
+                        </label>
+                    {/if}
                 </div>
             {/if}
 
@@ -289,6 +305,18 @@
         align-items: center;
         gap: 16px;
         flex-wrap: wrap;
+    }
+    .setlistPick {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .setlistPick select {
+        background: var(--surface-2, #1f2228);
+        color: inherit;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 4px 8px;
     }
     .pbState {
         display: flex;

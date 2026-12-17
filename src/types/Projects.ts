@@ -33,6 +33,8 @@ export interface ProjectShowRef extends ShowRef {
     data?: any // section settings
     scheduleLength?: number // currently only from PCO import
     played?: boolean
+    /** playback recording (show.playbackSyncs id) this item plays in a setlist */
+    playbackSyncId?: string
 }
 
 export interface ShowRef {

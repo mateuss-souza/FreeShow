@@ -68,8 +68,14 @@ interface PlayerLike {
     seekTo: (seconds: number, allowSeekAhead: boolean) => any
 }
 let player: PlayerLike | null = null
+// a setlist opens the next song and wants it to start by itself once its player is ready
+let followWhenReady = false
 export function registerPlayer(p: PlayerLike | null) {
     player = p
+    if (p && followWhenReady) {
+        followWhenReady = false
+        startFollowing()
+    }
 }
 export const playerControl = {
     play: () => player?.playVideo(),
@@ -96,18 +102,33 @@ export function onPlayerTime(reported: number, playing: boolean, duration: numbe
 
 // SESSION
 
-export function openSession(showId: string, syncId: string) {
+/** autoFollow: start the video and follow it as soon as the player is ready (setlist) */
+export function openSession(showId: string, syncId: string, autoFollow = false) {
     const sync = getSyncs(showId)[syncId]
-    if (!sync?.videoId) return
+    if (!sync?.videoId) return false
     const current = get(syncSession)
     if (current?.mode === "recording") stopRecording()
     clockBase = { video: 0, at: performance.now(), playing: false, reported: -1 }
     lastApplied = -2
+    followWhenReady = false
+
+    // the same video keeps its player (it is only recreated when the video changes)
+    const samePlayer = !!player && current?.videoId === sync.videoId
+    if (!samePlayer) player = null
     syncSession.set({ showId, syncId, videoId: sync.videoId, mode: "ready" })
+
+    if (autoFollow) {
+        if (samePlayer) {
+            playerControl.seek(0)
+            startFollowing()
+        } else followWhenReady = true
+    }
+    return true
 }
 
 export function closeSession() {
     if (get(syncSession)?.mode === "recording") stopRecording()
+    followWhenReady = false
     playerControl.pause()
     syncSession.set(null)
 }
