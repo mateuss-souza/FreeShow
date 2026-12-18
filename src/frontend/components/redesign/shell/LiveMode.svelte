@@ -1,5 +1,7 @@
 <script lang="ts">
-    // Ao vivo: the service on the left, the song's slides in the middle, what is on screen on the right.
+    // The one live screen, ProPresenter style: services and the service order on the left (both editable,
+    // the order changes during the service), the open item's slides in the middle (click = on screen),
+    // what is on screen on the right. Opening an item never puts it on screen; only a slide click does.
     import { onDestroy } from "svelte"
     import { activeProject, activeShow, activeTimers, outputs, projects, shows, showsCache, timers } from "../../../stores"
     import { clearAudio } from "../../../audio/audioFading"
@@ -14,11 +16,13 @@
     import { openSession, resumeFollowing, stopFollowing, syncClock, syncSession } from "../../playback/playbackSync"
     import { formatTime } from "../../playback/syncMath"
     import { itemRecording, playSetlist, setItemRecording, setlistRun } from "../../playback/setlistPlayer"
+    import PlaybackSyncPanel from "../../playback/PlaybackSyncPanel.svelte"
     import Rundown from "./Rundown.svelte"
+    import ServiceTree from "./ServiceTree.svelte"
     import SlideGrid from "./SlideGrid.svelte"
     import { liveOutputId, liveSlide, openItem, showSlide } from "./live"
     import { arrangement, chipAt, kindOf, nextIndex, slideCards } from "./rundownModel"
-    import { t } from "./shell"
+    import { openClassic, t } from "./shell"
 
     $: projectId = $activeProject || ""
     $: items = $projects[projectId]?.shows || []
@@ -57,6 +61,11 @@
     // the recording this item plays in the setlist (re-read when the song or the service changes)
     $: setlistChoice = $showsCache && $projects && item ? itemRecording(item as any) : null
 
+    // RECORDING (the playback panel, in a sheet over the right column; it works on the open song)
+    let recordOpen = false
+    $: if (kind !== "song") recordOpen = false
+    $: recordingCount = recordings.length
+
     // TIMERS
     let now = new Date()
     const tick = setInterval(() => (now = new Date()), 500)
@@ -75,10 +84,15 @@
 
 <div class="live">
     <aside class="col list">
-        <div class="serviceHead">
-            <h1 class="ellipsis">{$projects[projectId]?.name || t("no_service_open")}</h1>
+        <div class="services">
+            <ServiceTree />
         </div>
-        <Rundown {projectId} selected={selected} live={liveRow} on:select={(e) => openItem(projectId, e.detail)} />
+        <div class="order">
+            <div class="serviceHead">
+                <h1 class="ellipsis">{$projects[projectId]?.name || t("no_service_open")}</h1>
+            </div>
+            <Rundown {projectId} selected={selected} live={liveRow} editable on:select={(e) => openItem(projectId, e.detail)} />
+        </div>
     </aside>
 
     <main class="col center">
@@ -88,6 +102,17 @@
                     <span class="kind">{t("kind_" + kind)} · {selected + 1} {t("of")} {items.length}</span>
                     <h2 class="ellipsis">{$shows[showId]?.name || item.name || showId}</h2>
                 </div>
+                {#if kind === "song" || kind === "scripture"}
+                    <div class="itemActions">
+                        {#if kind === "song"}
+                            <button class="btn" aria-pressed={recordOpen} class:on={recordOpen} on:click={() => (recordOpen = !recordOpen)}>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2" /></svg>
+                                {t("record_playback")}{recordingCount ? ` · ${recordingCount}` : ""}
+                            </button>
+                        {/if}
+                        <button class="btn" title={t("edit_hint")} on:click={() => openClassic("edit")}>{t("edit")}</button>
+                    </div>
+                {/if}
                 {#if chips.length > 1}
                     <div class="chips" aria-label={t("arrangement")}>
                         {#each chips as chip, i}
@@ -145,7 +170,7 @@
         {:else}
             <div class="emptyState">
                 <h2>{projectId ? t("pick_item") : t("no_service_open")}</h2>
-                <p class="muted">{projectId ? t("live_hint") : t("open_in_prepare")}</p>
+                <p class="muted">{projectId ? t("live_hint") : t("pick_service_hint")}</p>
             </div>
         {/if}
     </main>
@@ -173,6 +198,17 @@
             <button class="btn" on:click={() => clearAudio("", { clearPlaylist: true, commonClear: true })}>{t("stop_audio")}</button>
             <button class="btn danger wide" on:click={() => clearAll(true)}>{t("clear_all")}</button>
         </div>
+
+        {#if recordOpen && item}
+            <section class="recordSheet" aria-label={t("record_playback")}>
+                <div class="sheetHead">
+                    <h3>{t("record_playback")}</h3>
+                    <button class="iconBtn" aria-label={t("close")} on:click={() => (recordOpen = false)}>×</button>
+                </div>
+                <p class="muted small">{t("playback_help")}</p>
+                <PlaybackSyncPanel />
+            </section>
+        {/if}
 
         {#if timerList.length}
             <section class="card">
@@ -213,6 +249,66 @@
         width: 320px;
         flex: none;
         border-right: 1px solid var(--line);
+        padding: 0;
+        gap: 0;
+    }
+    /* services above, the open service's order below (it gets the rest of the height) */
+    .services {
+        flex: 0 1 auto;
+        max-height: 40%;
+        min-height: 120px;
+        padding: 16px 16px 8px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+    }
+    .services :global(.tree) {
+        flex: 1;
+        min-height: 0;
+        height: auto;
+    }
+    .order {
+        flex: 1;
+        min-height: 0;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .itemActions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .itemActions .btn.on {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent-text);
+    }
+    .outputs {
+        position: relative;
+    }
+    /* the recording panel covers the right column while it is open */
+    .recordSheet {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: var(--bg);
+        padding: 16px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        box-sizing: border-box;
+    }
+    .sheetHead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .small {
+        font-size: 13px;
     }
     .center {
         flex: 1;

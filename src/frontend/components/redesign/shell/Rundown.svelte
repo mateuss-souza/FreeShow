@@ -1,12 +1,13 @@
 <script lang="ts">
-    // The items of a service in order. Prepare: reorder and remove. Live: what is on screen and next.
+    // The items of a service in order: what is on screen and next, and (editable) reorder and remove,
+    // also during the service, since the order changes live.
     import { createEventDispatcher } from "svelte"
     import { projects, shows, showsCache } from "../../../stores"
     import { searchPaletteOpen } from "../search/searchActions"
     import DropArea from "../../system/DropArea.svelte"
     import SelectElem from "../../system/SelectElem.svelte"
     import { KIND_BADGE, kindOf } from "./rundownModel"
-    import { moveItem, removeItem, setMode, t } from "./shell"
+    import { moveItem, removeItem, t } from "./shell"
 
     export let projectId: string
     export let selected = -1
@@ -43,10 +44,7 @@
     </div>
 
     {#if !project}
-        <p class="empty">{editable ? t("pick_service") : t("open_in_prepare")}</p>
-        {#if !editable}
-            <button class="btn" on:click={() => setMode("prepare")}>{t("prepare")}</button>
-        {/if}
+        <p class="empty">{t("pick_service")}</p>
     {:else if !items.length}
         <div class="emptyDrop">
             <DropArea id="project">

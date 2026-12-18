@@ -110,7 +110,7 @@
             {:else if s?.service}
                 <p class="muted">{t("empty_service", "This service is still empty")}</p>
             {:else}
-                <p class="muted">{t("open_in_prepare", "Open a service in Prepare first.")}</p>
+                <p class="muted">{t("open_in_prepare", "Pick a service in the list on the left.")}</p>
                 <button class="btn" on:click={openPicker}>{t("services_events", "Services and events")}</button>
             {/if}
         </section>

@@ -1,8 +1,9 @@
 <script lang="ts">
-    // Services and events: recent services, the folder tree (events are folders of services), templates.
+    // Services and events, like ProPresenter's playlists: the folder tree (events are folders of services)
+    // and templates. Templates start folded so the services keep the room.
     import { activeProject, folders, projects, projectTemplates } from "../../../stores"
     import { keysToID } from "../../helpers/array"
-    import { buildTree, sortServices } from "./rundownModel"
+    import { buildTree } from "./rundownModel"
     import { createFromTemplate, createService, deleteService, t } from "./shell"
 
     let open = new Set<string>()
@@ -26,11 +27,10 @@
         open = new Set(open)
     }
 
-    $: recent = sortServices(keysToID($projects) as any).slice(0, 5) as any[]
     $: tree = buildTree($folders as any, $projects as any, open)
     $: templates = keysToID($projectTemplates).filter((a: any) => !a.deleted)
 
-    const date = (ms?: number) => (ms ? new Date(ms).toLocaleDateString(undefined, { day: "2-digit", month: "short" }) : "")
+    let templatesOpen = false
 </script>
 
 <nav class="tree" aria-label={t("services_events")}>
@@ -42,21 +42,6 @@
     </div>
 
     <div class="scroll">
-        {#if recent.length}
-            <h3>{t("recent")}</h3>
-            {#each recent as p (p.id)}
-                <div class="row" class:selected={$activeProject === p.id}>
-                    <button class="node" class:selected={$activeProject === p.id} on:click={() => activeProject.set(p.id)}>
-                        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
-                        <span class="label">{p.name}</span>
-                        <span class="meta num">{date(p.used || p.modified || p.created)}</span>
-                    </button>
-                    <button class="del" aria-label="{t('delete_service')}: {p.name}" title={t("delete_service")} on:click={() => deleteService(p.id)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg></button>
-                </div>
-            {/each}
-        {/if}
-
-        <h3>{t("all_services")}</h3>
         {#each tree as node (node.kind + node.id)}
             {#if node.kind === "folder"}
                 <button class="node" style="padding-left: {8 + node.depth * 16}px;" aria-expanded={open.has(node.id)} on:click={() => toggle(node.id)}>
@@ -79,18 +64,20 @@
         {/each}
 
         {#if templates.length}
-            <h3>{t("templates")}</h3>
-            {#each templates as tpl (tpl.id)}
+            <button class="sectionToggle" aria-expanded={templatesOpen} on:click={() => (templatesOpen = !templatesOpen)}>
+                <span aria-hidden="true">{templatesOpen ? "▾" : "▸"}</span>
+                {t("templates")}
+                <span class="meta num">{templates.length}</span>
+            </button>
+            {#if templatesOpen}{#each templates as tpl (tpl.id)}
                 <button class="node" title={t("from_template")} on:click={() => createFromTemplate(tpl.id)}>
                     <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h3" /></svg>
                     <span class="label">{tpl.name}</span>
                     <span class="meta">{t("use")}</span>
                 </button>
-            {/each}
+            {/each}{/if}
         {/if}
     </div>
-
-    <button class="btn" on:click={() => createService()}>{t("new_service")}</button>
 </nav>
 
 <style>
@@ -111,12 +98,6 @@
         margin: 0;
         font-size: 14px;
         font-weight: 600;
-    }
-    h3 {
-        margin: 16px 8px 4px;
-        font-size: 12px;
-        font-weight: 600;
-        color: var(--text-3);
     }
     .scroll {
         flex: 1;
@@ -185,8 +166,7 @@
         border-color: var(--line-strong);
     }
     .node:focus-visible,
-    .iconBtn:focus-visible,
-    .btn:focus-visible {
+    .iconBtn:focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
     }
@@ -228,17 +208,6 @@
         background: var(--surface-2);
         color: var(--text);
     }
-    .btn {
-        min-height: 44px;
-        border-radius: 8px;
-        border: 1px dashed var(--line-strong);
-        background: transparent;
-        color: var(--text-2);
-        font: inherit;
-        font-weight: 500;
-        cursor: pointer;
-    }
-    .btn:active,
     .iconBtn:active,
     .node:active {
         transform: scale(0.98);
@@ -246,5 +215,30 @@
     .empty {
         color: var(--text-2);
         padding: 8px;
+    }
+    .sectionToggle {
+        margin-top: 12px;
+        min-height: 36px;
+        padding: 0 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: transparent;
+        border: none;
+        border-radius: 8px;
+        color: var(--text-3);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: left;
+    }
+    .sectionToggle:hover {
+        background: var(--surface);
+        color: var(--text-2);
+    }
+    .sectionToggle:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
     }
 </style>

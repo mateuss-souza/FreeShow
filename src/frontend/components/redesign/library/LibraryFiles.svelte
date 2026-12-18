@@ -1,6 +1,7 @@
 <script lang="ts">
     // Library › Mídia and › Áudio: the media/audio folders FreeShow knows, their files, and a preview.
-    // Media: click selects, "Fundo agora" (or double click) puts it on the screens. Audio: play / stop.
+    // Media: a click puts it on the screens (like ProPresenter, no separate button); right click gives a
+    // large preview that stays in the app, and "add to service". Audio: play / stop.
     // Both drag into the service order.
     import { Main } from "../../../../types/IPC/Main"
     import { requestMain } from "../../../IPC/main"
@@ -10,6 +11,7 @@
     import { getExtension, getFileName, getMediaStyle, getMediaType, isMediaExtension, loadThumbnail, removeExtension } from "../../helpers/media"
     import { addProjectItem } from "../../../converters/project"
     import SelectElem from "../../system/SelectElem.svelte"
+    import MediaPreviewPopup from "./MediaPreviewPopup.svelte"
     import Canva from "../../drawer/media/Canva.svelte"
     import { addCanvaPresentationAsShow } from "../../../converters/canvaPresentation"
     import { activeCanvaPresentation } from "../../../stores"
@@ -87,8 +89,8 @@
     $: shown = query.trim() ? files.filter((f) => f.name.toLowerCase().includes(query.trim().toLowerCase())) : files
 
     let selected = ""
-    $: if (!files.find((f) => f.path === selected)) selected = files[0]?.path || ""
-    $: selectedFile = files.find((f) => f.path === selected)
+    // media has no "selected" panel any more (a click shows it), so only audio starts on the first file
+    $: if (!files.find((f) => f.path === selected)) selected = kind === "audio" ? files[0]?.path || "" : ""
 
     // thumbnails, loaded as the tiles appear
     let thumbs: { [path: string]: string } = {}
@@ -112,8 +114,34 @@
         })
     }
     function addToService(file: FileItem | undefined) {
-        if (!file) return
+        if (!file || !$activeProject) return
         addProjectItem({ id: file.path, name: file.name, type: file.type as any })
+    }
+    function clickTile(file: FileItem) {
+        selected = file.path
+        backgroundNow(file)
+    }
+
+    // RIGHT CLICK: a small menu at the pointer (Pré-visualizar, Adicionar ao culto)
+    let menu: { x: number; y: number; file: FileItem } | null = null
+    let previewFile: FileItem | null = null
+    function openMenu(e: MouseEvent, file: FileItem) {
+        selected = file.path
+        menu = { x: Math.min(e.clientX, window.innerWidth - 240), y: Math.min(e.clientY, window.innerHeight - 120), file }
+    }
+    function closeMenu() {
+        menu = null
+    }
+    function menuPreview() {
+        previewFile = menu?.file || null
+        closeMenu()
+    }
+    function menuAdd() {
+        addToService(menu?.file)
+        closeMenu()
+    }
+    function windowKey(e: KeyboardEvent) {
+        if (menu && e.key === "Escape") closeMenu()
     }
 
     // AUDIO ACTIONS
@@ -161,10 +189,17 @@
             </div>
         {/if}
         {#if kind === "media"}
+            <div class="mediaBar">
+                <span class="faint">{t("media_click_hint")}</span>
+                <span class="toggles">
+                    <button class="pill" aria-pressed={loop} class:on={loop} title={t("video_only")} on:click={() => (loop = !loop)}>{t("loop")}</button>
+                    <button class="pill" aria-pressed={muted} class:on={muted} title={t("video_only")} on:click={() => (muted = !muted)}>{t("muted")}</button>
+                </span>
+            </div>
             <div class="grid">
                 {#each shown as file (file.path)}
                     <SelectElem id="media" data={{ name: file.name, path: file.path, type: file.type }} draggable>
-                        <button class="tile" class:sel={file.path === selected} class:live={onScreen.has(file.path)} on:click={() => (selected = file.path)} on:dblclick={() => backgroundNow(file)}>
+                        <button class="tile" class:sel={file.path === selected} class:live={onScreen.has(file.path)} title={t("media_click_hint")} on:click={() => clickTile(file)} on:contextmenu|preventDefault|stopPropagation={(e) => openMenu(e, file)}>
                             <span class="thumb">{#if thumbs[file.path]}<img src={thumbs[file.path]} alt="" loading="lazy" draggable="false" />{/if}</span>
                             <span class="tileMeta">
                                 <span class="ellipsis">{file.name}</span>
@@ -207,36 +242,38 @@
                     <h3 class="ellipsis">{$activeCanvaPresentation.presentationName}</h3>
                     {#if $activeCanvaPresentation.slideCount}<p class="faint">{$activeCanvaPresentation.slideCount} {t("slides_many")}</p>{/if}
                     <div class="actions">
-                        <button class="btn primary" disabled={!$activeProject || converting} title={$activeProject ? "" : t("open_in_prepare")} on:click={canvaToService}>{converting ? t("canva_converting") : t("add_to_service")}</button>
+                        <button class="btn primary" disabled={!$activeProject || converting} title={$activeProject ? "" : t("pick_service_hint")} on:click={canvaToService}>{converting ? t("canva_converting") : t("add_to_service")}</button>
                     </div>
                 {:else}
                     <p class="empty">{t("canva_pick")}</p>
                 {/if}
             </section>
-        {:else if kind === "media"}
-            <section class="preview" aria-label={t("preview")}>
-                {#if selectedFile}
-                    <div class="bigThumb">{#if thumbs[selectedFile.path]}<img src={thumbs[selectedFile.path]} alt="" draggable="false" />{/if}</div>
-                    <div class="titles">
-                        <h3 class="ellipsis">{selectedFile.name}</h3>
-                        <span class="faint">{t("type_" + selectedFile.type)}</span>
-                    </div>
-                    {#if selectedFile.type === "video"}
-                        <div class="toggles">
-                            <button class="pill" aria-pressed={loop} class:on={loop} on:click={() => (loop = !loop)}>{t("loop")}</button>
-                            <button class="pill" aria-pressed={muted} class:on={muted} on:click={() => (muted = !muted)}>{t("muted")}</button>
-                        </div>
-                    {/if}
-                    <div class="actions">
-                        <button class="btn primary" on:click={() => backgroundNow(selectedFile)}>{t("background_now")}</button>
-                        <button class="btn" disabled={!$activeProject} on:click={() => addToService(selectedFile)}>{t("add_to_service")}</button>
-                    </div>
-                {:else}
-                    <p class="empty">{t("pick_media")}</p>
-                {/if}
-            </section>
         {/if}
     </div>
+{/if}
+
+<svelte:window on:keydown={windowKey} on:blur={closeMenu} />
+
+{#if menu}
+    <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+    <div class="menuCatcher" on:click={closeMenu} on:contextmenu|preventDefault|stopPropagation={closeMenu}></div>
+    <div class="menu" role="menu" style="left: {menu.x}px; top: {menu.y}px;">
+        <button role="menuitem" on:click={menuPreview}>{t("preview_large")}</button>
+        <button role="menuitem" disabled={!$activeProject} title={$activeProject ? "" : t("pick_service_hint")} on:click={menuAdd}>{t("add_to_service")}</button>
+    </div>
+{/if}
+
+{#if previewFile}
+    <MediaPreviewPopup
+        file={previewFile}
+        onScreen={onScreen.has(previewFile.path)}
+        on:close={() => (previewFile = null)}
+        on:show={() => backgroundNow(previewFile || undefined)}
+        on:add={() => {
+            addToService(previewFile || undefined)
+            previewFile = null
+        }}
+    />
 {/if}
 
 <style>
@@ -459,12 +496,6 @@
         box-sizing: border-box;
         overflow-y: auto;
     }
-    .titles {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-    }
     h3 {
         margin: 0;
         font-size: 16px;
@@ -474,6 +505,51 @@
     .toggles {
         display: flex;
         gap: 8px;
+    }
+    .mediaBar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex: none;
+    }
+    .menuCatcher {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+    }
+    .menu {
+        position: fixed;
+        z-index: 91;
+        min-width: 220px;
+        padding: 4px;
+        border-radius: 12px;
+        border: 1px solid var(--line-strong);
+        background: var(--surface);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+    .menu button {
+        min-height: 40px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+    .menu button:hover:not(:disabled),
+    .menu button:focus-visible {
+        background: var(--surface-2);
+        outline: none;
+    }
+    .menu button:disabled {
+        opacity: 0.45;
+        cursor: default;
     }
     .pill {
         min-height: 36px;

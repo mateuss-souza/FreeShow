@@ -1,5 +1,5 @@
-// The new interface (Interface: Nova): two modes, Preparar and Ao vivo, drawn over the classic
-// FreeShow layout. Classic stays mounted underneath, so outputs, shortcuts, popups, the editor and
+// The new interface (Interface: Nova): one live screen, ProPresenter style (services on the left, slides
+// in the middle, the screens on the right, the library below), drawn over the classic FreeShow layout. Classic stays mounted underneath, so outputs, shortcuts, popups, the editor and
 // settings keep working; "Editar" and "Configurações" just peek into it.
 
 import { get, writable } from "svelte/store"
@@ -11,25 +11,13 @@ import { history } from "../../helpers/history"
 import { uid } from "uid"
 import { translateText } from "../../../utils/language"
 
-export type ShellMode = "prepare" | "live"
-export const shellMode = writable<ShellMode>("prepare")
-
 /** true while the operator is in the classic screens (editor, settings) */
 export const classicPeek = writable(false)
 
-/** when Live mode was entered (for "ao vivo há 12:30") */
+/** when something first went on screen (for "ao vivo há 12:30") */
 export const liveSince = writable(0)
 
 export const t = (key: string) => translateText("redesign.shell_" + key)
-
-export function setMode(mode: ShellMode) {
-    shellMode.set(mode)
-    if (mode === "live") {
-        if (!get(liveSince)) liveSince.set(Date.now())
-        // the classic shortcuts (arrows, space) work on the show page
-        activePage.set("show")
-    }
-}
 
 export function openClassic(page: "edit" | "settings" | "show" = "show") {
     if (page === "edit") {

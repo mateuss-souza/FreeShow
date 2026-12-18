@@ -121,7 +121,7 @@ export const DEFAULT_DICTIONARY = {
     },
     redesign: {
         shell_rundown: "Service order",
-        shell_open_in_prepare: "Open a service in Prepare first.",
+        shell_open_in_prepare: "Pick a service in the list on the left.",
         shell_no_service_open: "No service open",
         shell_remote_full: "Full remote",
         shell_live: "Live",

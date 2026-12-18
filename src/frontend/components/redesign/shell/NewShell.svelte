@@ -1,16 +1,17 @@
 <script lang="ts">
-    // The new interface: header with Preparar / Ao vivo, then the mode. Drawn over the classic layout
-    // (which stays mounted underneath). Tokens from DESIGN.md.
+    // The new interface: header, then the one live screen (no separate Preparar, like ProPresenter),
+    // then the library. Drawn over the classic layout (which stays mounted underneath). Tokens from DESIGN.md.
     import { onDestroy } from "svelte"
-    import { activePage, activeProfile, activeProject, dictionary, loaded, obsData, outputs, profiles, projects } from "../../../stores"
+    import { activePage, activeProfile, activeProject, dictionary, loaded, obsData, outputs, profiles, projects, styles } from "../../../stores"
     import { searchPaletteOpen } from "../search/searchActions"
     import { newInterface } from "../interface"
     import LiveMode from "./LiveMode.svelte"
-    import PrepareMode from "./PrepareMode.svelte"
+    import { projectorSetupOutput } from "../projectors/projectorSetup"
+    import { applyReadableTheme, isReadableApplied, removeReadableTheme } from "../themes/readableTheme"
     import Library from "../library/Library.svelte"
     import { libraryOpen } from "../library/library"
     import { clock } from "./rundownModel"
-    import { backToNew, classicPeek, liveSince, openClassic, setMode, shellMode, t } from "./shell"
+    import { backToNew, classicPeek, liveSince, openClassic, t } from "./shell"
     import { liveSlide } from "./live"
 
     // wait for the app to load, and never cover the profile picker
@@ -19,10 +20,33 @@
     $: if (visible && $activePage !== "show") activePage.set("show")
     $: serviceName = $projects[$activeProject || ""]?.name || ""
     $: onAir = !!liveSlide($outputs)
+    // "ao vivo há" counts from the first slide on screen
+    $: if (onAir && !$liveSince) liveSince.set(Date.now())
 
     // output chips: one per screen (a blend group counts once), the stage screens, OBS
     $: screens = Object.values($outputs).filter((o) => !o.stageOutput && !(o.blendGroup && o.blendGroup.index > 0))
     $: stages = Object.values($outputs).filter((o) => o.stageOutput)
+
+    // the screens chips open the projector setup (it was a card in Preparar)
+    function setupProjectors() {
+        const entries = Object.entries($outputs).filter(([, o]) => !o.stageOutput && !(o.blendGroup && o.blendGroup.index > 0))
+        projectorSetupOutput.set((entries.find(([, o]) => o.blendGroup) || entries[0])?.[0] || "_")
+    }
+
+    // APARÊNCIA: the lyrics look (it was a card in Preparar)
+    let lookOpen = false
+    $: readable = $styles && $outputs && isReadableApplied()
+    function toggleReadable() {
+        if (readable) removeReadableTheme()
+        else applyReadableTheme()
+    }
+    let lookWrap: HTMLElement
+    function lookKey(e: KeyboardEvent) {
+        if (e.key === "Escape") lookOpen = false
+    }
+    function outsideClick(e: MouseEvent) {
+        if (lookOpen && lookWrap && !lookWrap.contains(e.target as Node)) lookOpen = false
+    }
 
     let now = Date.now()
     const timer = setInterval(() => (now = Date.now()), 1000)
@@ -33,6 +57,8 @@
     $: if (!$newInterface && $classicPeek) classicPeek.set(false)
 </script>
 
+<svelte:window on:click={outsideClick} />
+
 {#if visible}
     {#key $dictionary}
     <div class="shell" role="application" aria-label="FreeShow">
@@ -42,16 +68,13 @@
                 <span>FreeShow</span>
             </div>
 
-            <div class="modes" role="tablist" aria-label={t("mode")}>
-                <button role="tab" aria-selected={$shellMode === "prepare"} class:on={$shellMode === "prepare"} on:click={() => setMode("prepare")}>{t("prepare")}</button>
-                <button role="tab" aria-selected={$shellMode === "live"} class:on={$shellMode === "live"} class="liveTab" on:click={() => setMode("live")}>
-                    <span class="liveDot" class:onAir aria-hidden="true"></span>{t("live")}
-                </button>
+            <div class="onAirPill" class:onAir>
+                <span class="liveDot" class:onAir aria-hidden="true"></span>{onAir ? t("on_air") : t("off_air")}
             </div>
 
             <div class="service">
                 <span class="name ellipsis">{serviceName || t("no_service_open")}</span>
-                {#if $shellMode === "live" && $liveSince && onAir}
+                {#if $liveSince && onAir}
                     <span class="sub num">{t("live_for")} {clock(now - $liveSince)}</span>
                 {/if}
             </div>
@@ -60,7 +83,7 @@
 
             <div class="chips">
                 {#each screens as o}
-                    <span class="chip"><span class="dot" class:on={o.enabled} aria-hidden="true"></span>{o.name}{o.blendGroup ? ` · ${o.blendGroup.members.length} ${t("projectors")}` : ""}</span>
+                    <button class="chip" title={t("setup_projectors")} on:click={setupProjectors}><span class="dot" class:on={o.enabled} aria-hidden="true"></span>{o.name}{o.blendGroup ? ` · ${o.blendGroup.members.length} ${t("projectors")}` : ""}</button>
                 {/each}
                 {#if stages.length}
                     <span class="chip"><span class="dot" class:on={stages.some((s) => s.enabled)} aria-hidden="true"></span>{t("stage")}</span>
@@ -74,6 +97,16 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
                 {t("search")} <kbd>Ctrl F</kbd>
             </button>
+            <div class="lookWrap" bind:this={lookWrap} on:keydown={lookKey}>
+                <button class="btn" aria-expanded={lookOpen} aria-haspopup="true" on:click={() => (lookOpen = !lookOpen)}>{t("look")}</button>
+                {#if lookOpen}
+                    <div class="lookMenu" role="dialog" aria-label={t("look")}>
+                        <h3>{t("lyrics_look")}</h3>
+                        <p class="muted">{t("lyrics_look_text")}</p>
+                        <button class="btn" class:primary={!readable} aria-pressed={readable} on:click={toggleReadable}>{readable ? t("lyrics_look_off") : t("lyrics_look_on")}</button>
+                    </div>
+                {/if}
+            </div>
             <button class="btn" title={t("classic")} on:click={() => openClassic("show")}>{t("classic_short")}</button>
             <button class="btn icon" aria-label={t("settings")} title={t("settings")} on:click={() => openClassic("settings")}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
@@ -81,11 +114,7 @@
         </header>
 
         <div class="modeArea">
-            {#if $shellMode === "live"}
-                <LiveMode />
-            {:else}
-                <PrepareMode />
-            {/if}
+            <LiveMode />
         </div>
 
         <Library />
@@ -193,37 +222,23 @@
         gap: 8px;
         font-weight: 600;
     }
-    /* segmented: track 12 = tab 8 + padding 4 */
-    .modes {
-        display: flex;
-        gap: 4px;
-        padding: 4px;
-        border-radius: 12px;
+    .onAirPill {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
         background: var(--surface);
         border: 1px solid var(--line);
-    }
-    .modes button {
-        min-height: 40px;
-        padding: 0 16px;
-        border-radius: 8px;
-        border: none;
-        background: transparent;
         color: var(--text-2);
-        font: inherit;
-        font-weight: 500;
+        font-size: 12px;
+        font-weight: 600;
         display: flex;
         align-items: center;
         gap: 8px;
-        cursor: pointer;
-        transition: background-color 150ms var(--ease);
+        white-space: nowrap;
     }
-    .modes button.on {
-        background: var(--surface-2);
-        color: var(--text);
-        font-weight: 600;
-    }
-    .modes button.liveTab.on {
+    .onAirPill.onAir {
         background: var(--live-soft);
+        border-color: var(--live-line);
         color: var(--live-text);
     }
     .liveDot {
@@ -259,6 +274,8 @@
         justify-content: flex-end;
     }
     .chip {
+        font: inherit;
+        cursor: pointer;
         height: 32px;
         padding: 0 12px;
         border-radius: 999px;
@@ -270,6 +287,43 @@
         align-items: center;
         gap: 8px;
         white-space: nowrap;
+    }
+    button.chip:hover {
+        background: var(--surface-2);
+        color: var(--text);
+    }
+    .chip:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+    .lookWrap {
+        position: relative;
+    }
+    .lookMenu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 10;
+        width: 300px;
+        padding: 16px;
+        border-radius: 12px;
+        border: 1px solid var(--line-strong);
+        background: var(--surface);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .lookMenu h3 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .lookMenu .muted {
+        margin: 0;
+        color: var(--text-2);
+        font-size: 13px;
+        line-height: 1.5;
     }
     .dot {
         width: 8px;
@@ -324,8 +378,7 @@
     .shell :global(.btn:active:not(:disabled)) {
         transform: scale(0.97);
     }
-    .shell :global(.btn:focus-visible),
-    .modes button:focus-visible {
+    .shell :global(.btn:focus-visible) {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
     }
