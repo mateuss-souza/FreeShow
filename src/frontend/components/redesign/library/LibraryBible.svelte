@@ -422,6 +422,9 @@
         min-height: 0;
         overflow-y: auto;
         display: grid;
+        /* rows as tall as their cards: in a scrolling grid of fixed height, auto rows with overflow-hidden
+           cards collapsed to thin lines (what the user saw on the Mac) */
+        grid-auto-rows: max-content;
         gap: 12px;
         align-content: start;
         padding: 4px;

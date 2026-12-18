@@ -42,3 +42,14 @@ export function thumbWidth(size: number): number {
 export function slideOfVerse(groups: number[][], verse: number): number {
     return groups.findIndex((g) => g.includes(verse))
 }
+
+/** wider than this (the three-projector wall is ~4.6:1) a drawn slide is too thin to read in a thumbnail */
+export const WIDE_RATIO = 2.4
+
+/** how a Bible thumbnail is drawn for a screen of this width/height: the slide itself when it is readable,
+ *  otherwise a 16:9 card with the verse text (the screen keeps its own look; only the thumbnail changes) */
+export function thumbLook(width: number, height: number): { mode: "slide" | "text"; ratio: number } {
+    const ratio = width > 0 && height > 0 ? width / height : 16 / 9
+    if (!Number.isFinite(ratio) || ratio > WIDE_RATIO || ratio < 0.5) return { mode: "text", ratio: 16 / 9 }
+    return { mode: "slide", ratio }
+}

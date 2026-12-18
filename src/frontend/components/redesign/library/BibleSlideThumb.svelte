@@ -2,11 +2,14 @@
     // One slide of the Bible grid: the verse drawn the way the screens show it (the Bible template and the
     // first screen's style, same code path as the output window), with its number and reference under it,
     // like ProPresenter. Drawn only when it scrolls into view, because a chapter can have 170 verses.
+    // The thumbnail keeps the screen's shape, except on a very wide screen (the three-projector wall,
+    // ~4.6:1): there the drawn slide is a thin strip, so the card shows the verse text instead.
     import { onDestroy, onMount } from "svelte"
     import type { Item } from "../../../../types/Show"
     import { outputs, scriptureSettings, styles, templates } from "../../../stores"
     import { getScriptureSlidesNew } from "../../drawer/bible/scripture"
-    import { getFirstActiveOutput, setTemplateStyle } from "../../helpers/output"
+    import { getFirstActiveOutput, getResolution, setTemplateStyle } from "../../helpers/output"
+    import { thumbLook } from "./bibleGridMath"
     import Textbox from "../../slide/Textbox.svelte"
     import Zoomed from "../../slide/Zoomed.svelte"
 
@@ -31,11 +34,14 @@
     $: outputId = output?.id || ""
     $: outputStyle = $styles[output?.style || ""] || null
 
+    $: resolution = getResolution(null, { $outputs, $styles }, false, outputId)
+    $: look = thumbLook(resolution?.width || 0, resolution?.height || 0)
+
     let items: Item[] = []
     let loadedKey = ""
     let token = 0
     $: wantedKey = `${refreshKey}|${chapter}|${verses.join(",")}|${$scriptureSettings.template}|${$scriptureSettings.verseNumbers}`
-    $: if (visible && wantedKey !== loadedKey) load(wantedKey)
+    $: if (visible && look.mode === "slide" && wantedKey !== loadedKey) load(wantedKey)
     async function load(key: string) {
         loadedKey = key
         const mine = ++token
@@ -58,9 +64,11 @@
 </script>
 
 <button class="card" class:live bind:this={elem} on:click aria-pressed={live} aria-label={reference}>
-    <div class="thumb">
-        {#if items.length}
-            <Zoomed id={outputId} style="width: 100%;" {background}>
+    <div class="thumb" style="aspect-ratio: {look.ratio};">
+        {#if look.mode === "text"}
+            <p class="textCard">{fallback}</p>
+        {:else if items.length}
+            <Zoomed id={outputId} style="width: 100%; height: 100%;" {background}>
                 {#each items as item}
                     <Textbox {item} {outputStyle} ref={{ id: "scripture" }} />
                 {/each}
@@ -77,6 +85,7 @@
 
 <style>
     .card {
+        min-height: max-content;
         display: flex;
         flex-direction: column;
         padding: 0;
@@ -107,9 +116,32 @@
     }
     .thumb {
         position: relative;
-        min-height: 48px;
+        flex: none;
+        width: 100%;
         background: #000;
         pointer-events: none;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .thumb > :global(*) {
+        width: 100%;
+    }
+    .textCard {
+        margin: 0;
+        padding: 12px 16px;
+        box-sizing: border-box;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-align: center;
+        display: -webkit-box;
+        -webkit-line-clamp: 5;
+        line-clamp: 5;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
     }
     .fallback {
         margin: 0;
@@ -124,6 +156,7 @@
         overflow: hidden;
     }
     .bar {
+        flex: none;
         display: flex;
         justify-content: space-between;
         align-items: center;
