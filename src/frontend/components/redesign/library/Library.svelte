@@ -2,6 +2,7 @@
     // The library drawer of the new interface: opens upward, resizable, one search for the open tab.
     import { activePopup } from "../../../stores"
     import { t } from "../shell/shell"
+    import { addOnlineBible } from "./bibleGrid"
     import LibraryBible from "./LibraryBible.svelte"
     import LibraryFiles from "./LibraryFiles.svelte"
     import LibraryOverlays from "./LibraryOverlays.svelte"
@@ -57,7 +58,7 @@
                 <input aria-label={t("search_library")} placeholder={t(placeholder[$libraryTab])} bind:value={query} />
             </label>
             {#if $libraryTab === "bible"}
-                <button class="headBtn" title={t("add_bible_hint")} on:click={() => activePopup.set("import_scripture")}>+ {t("add_bible")}</button>
+                <button class="headBtn" title={t("add_bible_hint")} on:click={addOnlineBible}>+ {t("add_bible")}</button>
             {/if}
             {#if $libraryTab === "songs"}
                 <button class="headBtn primary" on:click={() => activePopup.set("show")}>+ {t("new_song")}</button>

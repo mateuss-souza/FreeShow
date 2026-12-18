@@ -3,7 +3,7 @@
     import { uid } from "uid"
     import { Main } from "../../../../types/IPC/Main"
     import { requestMain, sendMain } from "../../../IPC/main"
-    import { scriptures } from "../../../stores"
+    import { popupData, scriptures } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import { replace } from "../../../utils/languageData"
     import { customBibleData, getApiBiblesList } from "../../drawer/bible/scripture"
@@ -92,7 +92,11 @@
         searchedRecommendedBibles = clone(recommended).filter((a) => value.split(" ").find((value) => a.name.toLowerCase().includes(value)))
     }
 
-    let importType = ""
+    // the new interface's "+ Adicionar Bíblia" opens straight on the online list (popupData.importType);
+    // the back button still leads to the API / local choice
+    let importType = $popupData?.importType === "api" || $popupData?.importType === "local" ? $popupData.importType : ""
+    // read once, so the classic button opens on the usual choice
+    if ($popupData?.importType) popupData.set({})
     const importTypes = [
         { id: "api", name: "API", icon: "web" }, // translate | scripture_alt
         { id: "local", name: translateText("cloud.local"), icon: "folder" } // scripture

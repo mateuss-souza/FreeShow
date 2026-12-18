@@ -3,7 +3,7 @@
 // engine (`playScripture`, the "temp" output slide). While one of them is on screen, → ↓ space PageDown
 // show the next slide and ← ↑ PageUp the previous one, instead of advancing the open song.
 import { get, writable } from "svelte/store"
-import { activeEdit, activeScripture, drawerTabsData, outLocked } from "../../../stores"
+import { activeEdit, activePopup, activeScripture, drawerTabsData, outLocked, popupData } from "../../../stores"
 import { playScripture } from "../../drawer/bible/scripture"
 import { getFirstActiveOutput } from "../../helpers/output"
 import { newInterface } from "../interface"
@@ -66,4 +66,11 @@ export function installBibleKeys() {
     if (installed || typeof window === "undefined") return
     installed = true
     window.addEventListener("keydown", onKey, true)
+}
+
+/** FreeShow's "Importar bíblia" popup, opened straight on the online list (API.Bible & YouVersion);
+ *  its back button still leads to importing a Bible file */
+export function addOnlineBible() {
+    popupData.set({ importType: "api" })
+    activePopup.set("import_scripture")
 }

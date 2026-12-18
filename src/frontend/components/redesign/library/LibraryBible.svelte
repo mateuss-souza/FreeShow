@@ -4,12 +4,12 @@
     // it; arrows and space then move through the passage (bibleGrid.ts). Uses FreeShow's own scripture
     // engine: it reads the selection from `activeScripture` and the Bible from the scripture drawer's tab.
     import { tick } from "svelte"
-    import { activePopup, activeProject, drawerTabsData, outputs, scriptures, scriptureSettings, templates } from "../../../stores"
+    import { activeProject, drawerTabsData, outputs, scriptures, scriptureSettings, templates } from "../../../stores"
     import { createScriptureShow, loadJsonBible, resolveScriptureReference } from "../../drawer/bible/scripture"
     import { t } from "../shell/shell"
     import { applyBibleTheme, BIBLE_TEMPLATE_ID, removeBibleTheme } from "../themes/bibleTheme"
     import BibleSlideThumb from "./BibleSlideThumb.svelte"
-    import { bibleIsOnScreen, bibleLive, installBibleKeys, selectVerses, showBibleSlide, type BiblePassage } from "./bibleGrid"
+    import { addOnlineBible, bibleIsOnScreen, bibleLive, installBibleKeys, selectVerses, showBibleSlide, type BiblePassage } from "./bibleGrid"
     import { groupVerses, thumbWidth } from "./bibleGridMath"
     import { parseChapterVerses, ptBookNumber, toggleVerse, verseRanges } from "./library"
 
@@ -207,7 +207,7 @@
 {#if !bibleList.length}
     <div class="emptyState">
         <p>{t("no_bibles")}</p>
-        <button class="btn primary" on:click={() => activePopup.set("import_scripture")}>+ {t("add_bible")}</button>
+        <button class="btn primary" on:click={addOnlineBible}>+ {t("add_bible")}</button>
     </div>
 {:else}
     <div class="body">
