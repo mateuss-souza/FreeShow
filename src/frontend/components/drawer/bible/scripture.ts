@@ -852,7 +852,8 @@ export async function getScriptureSlidesNew(data: any, onlyOne = false, disableR
 
     // hide verse number if just one verse selected and a reference is showing the verse
     const hasVerseReference = /\{scripture1?_(reference|verse)/.test(slidesString)
-    if (totalVerses === 1 && hasVerseReference) {
+    // (fork) a template can keep it, like ProPresenter's Bible slides: `settings.keepVerseNumber`
+    if (totalVerses === 1 && hasVerseReference && !(_template as any).getSetting("keepVerseNumber")) {
         verseNumbers = false
     }
 

@@ -1,11 +1,19 @@
 <script lang="ts">
-    // Library › Bíblia: book, chapter, verses (shift for a range), preview, verses per slide,
-    // then add to the service or show now. Uses FreeShow's own scripture engine: it reads the
-    // selection from `activeScripture` and the Bible from the scripture drawer's active tab.
-    import { activePopup, activeProject, activeScripture, drawerTabsData, scriptures, scriptureSettings } from "../../../stores"
-    import { createScriptureShow, loadJsonBible, playScripture, resolveScriptureReference } from "../../drawer/bible/scripture"
+    // Library › Bíblia: type a passage ("Marcos 6:1-56") or pick book, chapter, verses (shift for a range);
+    // the passage shows as a grid of slides drawn like the screens, like ProPresenter. Click a slide to show
+    // it; arrows and space then move through the passage (bibleGrid.ts). Uses FreeShow's own scripture
+    // engine: it reads the selection from `activeScripture` and the Bible from the scripture drawer's tab.
+    import { tick } from "svelte"
+    import { activePopup, activeProject, drawerTabsData, outputs, scriptures, scriptureSettings, templates } from "../../../stores"
+    import { createScriptureShow, loadJsonBible, resolveScriptureReference } from "../../drawer/bible/scripture"
     import { t } from "../shell/shell"
+    import { applyBibleTheme, BIBLE_TEMPLATE_ID, removeBibleTheme } from "../themes/bibleTheme"
+    import BibleSlideThumb from "./BibleSlideThumb.svelte"
+    import { bibleIsOnScreen, bibleLive, installBibleKeys, selectVerses, showBibleSlide, type BiblePassage } from "./bibleGrid"
+    import { groupVerses, thumbWidth } from "./bibleGridMath"
     import { parseChapterVerses, ptBookNumber, toggleVerse, verseRanges } from "./library"
+
+    installBibleKeys()
 
     export let query = ""
 
@@ -144,33 +152,56 @@
     }
 
     const plain = (text: string) => (text || "").replace(/<[^>]+>/g, "").replace(/[*_]/g, "")
-    $: chosen = (chapter?.verses || []).filter((v) => verses.includes(v.number))
-    // the slides the service will get: verses grouped by "verses per slide"
-    $: slides = chosen.reduce((all, v, i) => {
-        if (i % perSlide === 0) all.push([])
-        all[all.length - 1].push(v)
-        return all
-    }, [] as VerseT[][])
+    $: verseText = new Map((chapter?.verses || []).map((v) => [v.number, plain(v.text)]))
     $: reference = book && chapter && verses.length ? `${book.name} ${chapter.number}:${verseRanges(verses)}` : ""
 
-    // the engine reads the selection from these stores
-    function select() {
-        if (!book || !chapter || !verses.length) return false
-        if ($drawerTabsData.scripture?.activeSubTab !== bibleId) setBible(bibleId)
-        activeScripture.set({ id: bibleId, reference: { book: book.number, chapters: [chapter.number], verses: [verses.map(String)] } })
-        return true
+    // the slides: the chosen verses grouped by "verses per slide", one thumbnail each
+    $: perSlide = $scriptureSettings.versesPerSlide || 1
+    $: groups = chapter ? groupVerses(verses.filter((v) => verseText.has(v)), perSlide) : []
+    $: passage = book && chapter && groups.length ? ({ bibleId, book: book.number, chapter: chapter.number, groups } as BiblePassage) : null
+    const slideRef = (g: number[]) => `${book?.name || ""} ${chapter?.number || ""}:${verseRanges(g)}`
+    const slideFallback = (g: number[]) => g.map((v) => `${v} ${verseText.get(v) || ""}`).join(" ")
+
+    // the engine reads the whole passage (book, chapter) from the stores, also to draw the thumbnails
+    $: if (passage) selectVerses(passage.bibleId, passage.book, passage.chapter, verses)
+
+    // the slide on screen, when it is from this passage
+    const sameGroups = (a: number[][], b: number[][]) => a.length === b.length && a.every((g, i) => g.join(",") === b[i]?.join(","))
+    // only while a Bible verse is still on the screens (a song or a clear ends it)
+    $: onScreen = !!$outputs && bibleIsOnScreen()
+    $: liveIndex = onScreen && $bibleLive && passage && $bibleLive.bibleId === passage.bibleId && $bibleLive.book === passage.book && $bibleLive.chapter === passage.chapter && sameGroups($bibleLive.groups, passage.groups) ? $bibleLive.index : -1
+    let gridElem: HTMLElement
+    $: if (liveIndex > -1) scrollToLive(liveIndex)
+    async function scrollToLive(i: number) {
+        await tick()
+        ;(gridElem?.children?.[i] as HTMLElement | undefined)?.scrollIntoView?.({ block: "nearest" })
     }
-    async function showNow() {
-        if (select()) await playScripture()
-    }
-    async function addToService() {
-        if (select()) await createScriptureShow()
+    function show(i: number) {
+        if (passage) showBibleSlide(passage, i)
     }
 
-    $: perSlide = $scriptureSettings.versesPerSlide || 1
-    function setPerSlide(n: number) {
-        scriptureSettings.update((a) => ({ ...a, versesPerSlide: n }))
+    async function addToService() {
+        if (!passage) return
+        selectVerses(passage.bibleId, passage.book, passage.chapter, verses)
+        await createScriptureShow()
     }
+
+    // the service gets the same slides as the grid ("smart split" would group verses by length instead)
+    function setPerSlide(n: number) {
+        scriptureSettings.update((a) => ({ ...a, versesPerSlide: n, smartSplit: false }))
+    }
+
+    // thumbnail size (0–100), kept on this computer
+    let size = Number(localStorage.getItem("fork.library.bibleThumb") ?? 30)
+    $: localStorage.setItem("fork.library.bibleThumb", String(size))
+    $: thumbPx = thumbWidth(size)
+
+    $: themeOn = $scriptureSettings.template === BIBLE_TEMPLATE_ID && !!$templates[BIBLE_TEMPLATE_ID]
+    function toggleTheme() {
+        if (themeOn) removeBibleTheme()
+        else applyBibleTheme()
+    }
+    $: refreshKey = `${bibleId}|${book?.number}|${$scriptureSettings.template}|${perSlide}|${$scriptureSettings.verseNumbers}`
 </script>
 
 {#if !bibleList.length}
@@ -207,34 +238,41 @@
             </div>
         </div>
 
-        <section class="preview" aria-label={t("preview")}>
-            <div class="previewHead">
+        <section class="gridPane" aria-label={t("slides")}>
+            <div class="gridHead">
                 <h3>{reference || t("pick_verses")}</h3>
                 <select class="version" value={bibleId} on:change={(e) => setBible(e.currentTarget.value)} aria-label={t("version")}>
                     {#each bibleList as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
                 </select>
-            </div>
-            <div class="slides" aria-label={t("slides")}>
-                {#each slides as group, i (i)}
-                    <div class="slide">
-                        <span class="slideRef">{book?.name} {chapter?.number}:{verseRanges(group.map((v) => v.number))}</span>
-                        <p>{#each group as v (v.number)}{#if group.length > 1}<b>{v.number}</b> {/if}{plain(v.text)} {/each}</p>
+                <div class="perSlide">
+                    <span>{t("verses_per_slide")}</span>
+                    <div class="segmented small" role="radiogroup" aria-label={t("verses_per_slide")}>
+                        {#each [1, 2, 3] as n}
+                            <button role="radio" aria-checked={perSlide === n} class:on={perSlide === n} on:click={() => setPerSlide(n)}>{n}</button>
+                        {/each}
                     </div>
-                {/each}
+                </div>
+                <label class="sizer" title={t("bible_thumb_size")}>
+                    <span class="faint">{t("bible_thumb_size")}</span>
+                    <input type="range" min="0" max="100" step="5" bind:value={size} aria-label={t("bible_thumb_size")} />
+                </label>
+                <span class="spacer"></span>
+                <button class="btn" class:on={themeOn} aria-pressed={themeOn} title={t("bible_theme_hint")} on:click={toggleTheme}>{t("bible_theme")}</button>
+                <button class="btn primary" disabled={!passage || !$activeProject} title={$activeProject ? "" : t("open_in_prepare")} on:click={addToService}>{t("add_to_service")}</button>
             </div>
-            {#if slides.length}<span class="faint count">{slides.length} {slides.length === 1 ? t("slide_one") : t("slides_many")}</span>{/if}
-            <div class="perSlide">
-                <span>{t("verses_per_slide")}</span>
-                <div class="segmented small" role="radiogroup" aria-label={t("verses_per_slide")}>
-                    {#each [1, 2, 3] as n}
-                        <button role="radio" aria-checked={perSlide === n} class:on={perSlide === n} on:click={() => setPerSlide(n)}>{n}</button>
+
+            {#if passage}
+                <div class="grid" bind:this={gridElem} style="grid-template-columns: repeat(auto-fill, minmax({thumbPx}px, 1fr));">
+                    {#each passage.groups as g, i (g.join(","))}
+                        <BibleSlideThumb chapter={passage.chapter} verses={g} number={i + 1} reference={slideRef(g)} fallback={slideFallback(g)} live={i === liveIndex} {refreshKey} on:click={() => show(i)} />
                     {/each}
                 </div>
-            </div>
-            <div class="actions">
-                <button class="btn primary" disabled={!verses.length || !$activeProject} on:click={addToService}>{t("add_to_service")}</button>
-                <button class="btn" disabled={!verses.length} on:click={showNow}>{t("show_now")}</button>
-            </div>
+                <span class="faint hint">{groups.length} {groups.length === 1 ? t("slide_one") : t("slides_many")} · {t("bible_grid_hint")}</span>
+            {:else}
+                <div class="emptyGrid">
+                    <p>{t("bible_grid_empty")}</p>
+                </div>
+            {/if}
         </section>
     </div>
 {/if}
@@ -248,7 +286,7 @@
         padding: 0 16px 16px;
     }
     .books {
-        width: 220px;
+        width: 200px;
         flex: none;
         display: flex;
         flex-direction: column;
@@ -280,7 +318,8 @@
         border-color: var(--line-strong);
     }
     .picker {
-        flex: 1;
+        width: 248px;
+        flex: none;
         min-width: 0;
         overflow-y: auto;
         display: flex;
@@ -320,25 +359,24 @@
         color: var(--accent);
         font-weight: 600;
     }
-    .preview {
-        width: 400px;
-        flex: none;
+    .gridPane {
+        flex: 1;
+        min-width: 0;
         background: var(--surface);
         border: 1px solid var(--line);
         border-radius: 16px;
-        padding: 16px;
+        padding: 12px;
         display: flex;
         flex-direction: column;
         gap: 12px;
         box-sizing: border-box;
         min-height: 0;
-        overflow-y: auto;
     }
-    .previewHead {
+    .gridHead {
         display: flex;
-        justify-content: space-between;
         align-items: center;
-        gap: 8px;
+        flex-wrap: wrap;
+        gap: 12px;
     }
     h3 {
         margin: 0;
@@ -355,45 +393,55 @@
         font: inherit;
         font-size: 12px;
         padding: 0 12px;
-        max-width: 160px;
+        max-width: 240px;
     }
-    .slides {
-        flex: 1 0 auto;
-        min-height: 96px;
-        max-height: 50vh;
-        overflow-y: auto;
+    .sizer {
         display: flex;
-        flex-direction: column;
+        align-items: center;
         gap: 8px;
-    }
-    /* each card is a small dark "screen", like the slide the service will get */
-    .slide {
-        background: #000;
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 10px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-    }
-    .slideRef {
-        font-size: 11px;
-        color: var(--accent);
-        font-weight: 600;
-    }
-    .slide p {
-        margin: 0;
-        font-size: 13px;
-        line-height: 1.5;
-        color: #fff;
-        white-space: normal;
-    }
-    .slide b {
-        font-size: 11px;
-        color: var(--text-2);
-    }
-    .count {
         font-size: 12px;
+        min-height: 44px;
+    }
+    .sizer input {
+        width: 112px;
+        accent-color: var(--accent);
+    }
+    .faint {
+        color: var(--text-3);
+    }
+    .spacer {
+        flex: 1;
+    }
+    .btn.on {
+        border-color: var(--accent-line);
+        background: var(--accent-soft);
+        color: var(--accent-text);
+    }
+    .grid {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        display: grid;
+        gap: 12px;
+        align-content: start;
+        padding: 4px;
+    }
+    .hint {
+        font-size: 12px;
+    }
+    .emptyGrid {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: var(--text-2);
+        font-size: 14px;
+        padding: 16px;
+    }
+    .emptyGrid p {
+        margin: 0;
+        max-width: 360px;
     }
     .perSlide {
         display: flex;
@@ -430,11 +478,6 @@
         background: var(--surface-2);
         color: var(--text);
         font-weight: 600;
-    }
-    .actions {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
     }
     button:focus-visible,
     select:focus-visible {

@@ -2226,7 +2226,7 @@
         "shell_type_image": "Image",
         "shell_type_audio": "Audio",
         "shell_search_songs_hint": "Title, a phrase of the lyrics or artist",
-        "shell_search_bible_hint": "E.g. Ps 23 1-6, John 3:16",
+        "shell_search_bible_hint": "E.g. Mark 6:1-56, Ps 23, John 3:16",
         "shell_search_media_hint": "Search by name",
         "shell_back": "Back",
         "shell_slide_one": "slide",
@@ -2248,7 +2248,13 @@
         "shell_add_bible": "Add Bible",
         "shell_add_bible_hint": "Find Bibles online (API.Bible and YouVersion) or import a file",
         "shell_canva_pick": "Pick a Canva presentation",
-        "shell_canva_converting": "Bringing it from Canva…"
+        "shell_canva_converting": "Bringing it from Canva…",
+        "shell_bible_thumb_size": "Size",
+        "shell_bible_theme": "ProPresenter look",
+        "shell_bible_theme_hint": "White capital letters in the middle of the screen, verse number, reference underneath, one verse per slide",
+        "shell_bible_grid_hint": "Click a slide to show it on the screens. Arrows and space move to the next verse.",
+        "shell_bible_grid_empty": "Type a passage, like Mark 6:1-56, or pick the book, chapter and verses.",
+        "bible_template": "Bible like ProPresenter"
     },
     "section_backgrounds": {
         "tab": "Backgrounds",
